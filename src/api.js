@@ -40,6 +40,10 @@
       upd_intro: 'Ulist lấy bản mới từ GitHub. Chrome không tự cập nhật extension cài thủ công, nên Ulist ghi đè trực tiếp lên thư mục đang dùng rồi tải lại.',
       upd_folder_hint: 'Lần đầu, chọn đúng thư mục chứa extension (thư mục có manifest.json). Hãy để extension trong thư mục riêng, không đặt thẳng trong Downloads hay thư mục Home.',
       upd_pick: 'Chọn thư mục chứa extension Ulist…', upd_wrong: 'Thư mục này không phải thư mục Ulist (không thấy manifest.json của Ulist).', upd_download: 'Đang tải bản mới…', upd_write: 'Đang ghi tệp…', upd_done: 'Xong. Đang tải lại extension…', upd_cancel: 'Đã huỷ.', upd_checking: 'Đang kiểm tra…',
+      upd_manual_title: 'Cập nhật thủ công', upd_manual_why: 'Trình duyệt này không cho Ulist ghi trực tiếp vào thư mục extension.',
+      upd_brave: 'Brave tắt tính năng này; bật brave://flags/#file-system-access-api rồi khởi động lại Brave nếu muốn cập nhật bằng một lần bấm.',
+      upd_m1: 'Tải file zip bên dưới.', upd_m2: 'Giải nén đè lên thư mục đang nạp extension (chọn ghi đè tất cả).', upd_m3: 'Bấm "Tải lại extension".',
+      upd_dl: 'Tải zip', upd_reload: 'Tải lại extension',
       err: 'Lỗi', lyric_src: 'Nguồn', created: 'Đã tạo', hint_float: 'Mở cửa sổ nổi luôn hiện trên màn hình',
     },
     en: {
@@ -72,6 +76,10 @@
       upd_intro: 'Ulist gets new versions from GitHub. Chrome cannot auto-update a manually installed extension, so Ulist overwrites its own folder and reloads.',
       upd_folder_hint: 'The first time, pick the folder that holds the extension (the one with manifest.json). Keep it in a folder of its own, not directly in Downloads or Home.',
       upd_pick: 'Pick the folder that holds the Ulist extension…', upd_wrong: 'This is not the Ulist folder (no Ulist manifest.json found).', upd_download: 'Downloading the new version…', upd_write: 'Writing files…', upd_done: 'Done. Reloading the extension…', upd_cancel: 'Cancelled.', upd_checking: 'Checking…',
+      upd_manual_title: 'Manual update', upd_manual_why: 'This browser does not let Ulist write into the extension folder directly.',
+      upd_brave: 'Brave disables this feature; enable brave://flags/#file-system-access-api and restart Brave for one-click updates.',
+      upd_m1: 'Download the zip below.', upd_m2: 'Unzip it over the folder the extension is loaded from (overwrite all).', upd_m3: 'Press "Reload extension".',
+      upd_dl: 'Download zip', upd_reload: 'Reload extension',
       err: 'Error', lyric_src: 'Source', created: 'Created', hint_float: 'Open a floating window that stays on screen',
     },
   };

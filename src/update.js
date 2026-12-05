@@ -84,10 +84,28 @@
     render();
   }
 
+  /* browsers without the File System Access API (Brave turns it off): hand over the zip, the user unzips over the folder */
+  async function manual() {
+    msg(t('upd_download'));
+    const r = await fetch(st.raw + st.zip + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const url = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'application/zip' }));
+    const name = st.zip.split('/').pop();
+    msg('');
+    busy(false);
+    $('.up').insertAdjacentHTML('beforeend', `<div class="man" style="margin-top:18px;padding:16px;border:1px solid var(--line)">
+      <b>${t('upd_manual_title')}</b>
+      <p style="margin:8px 0">${t('upd_manual_why')}${navigator.brave ? ' ' + t('upd_brave') : ''}</p>
+      <ol style="margin:0 0 14px;padding-left:20px;color:var(--mute)"><li>${t('upd_m1')}</li><li>${t('upd_m2')}</li><li>${t('upd_m3')}</li></ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="${url}" download="${name}" style="text-decoration:none;color:#fff">${t('upd_dl')} (${name})</a>
+      <button class="btn" data-a="reload">${t('upd_reload')}</button></div></div>`);
+    const b = document.querySelector('[data-a=install]'); if (b) b.remove();
+  }
+
   async function install() {
     busy(true);
     try {
-      if (!g.showDirectoryPicker) throw new Error('showDirectoryPicker unavailable');
+      if (!g.showDirectoryPicker) { await manual(); return; }
       let dir = await getHandle();
       if (dir && (await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') dir = null;
       if (!dir) { msg(t('upd_pick')); dir = await g.showDirectoryPicker({ mode: 'readwrite', id: 'ulist-ext' }); }
@@ -121,6 +139,7 @@
     if (!b) return;
     if (b.dataset.a === 'check') { msg(t('upd_checking')); load(true); }
     if (b.dataset.a === 'install') install();
+    if (b.dataset.a === 'reload') api.runtime.reload();
   });
   (async () => {
     try { const r = await api.storage.local.get('ulist-settings'); U.lang = (r['ulist-settings'] || {}).lang === 'en' ? 'en' : 'vi'; } catch (e) { /* noop */ }
