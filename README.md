@@ -14,7 +14,7 @@ Requires Chrome 116 or newer.
 
 ## Install
 
-A ready-made package is in [`releases/`](releases/): unzip `ulist-chrome-1.0.0.zip`, open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the unzipped folder.
+A ready-made package is in [`releases/`](releases/): unzip the newest `ulist-chrome-<version>.zip` into a folder of its own, open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the unzipped folder.
 
 To build it yourself:
 
@@ -26,17 +26,22 @@ This creates `dist/chrome` (load it as above) and `dist/ulist-chrome-<version>.z
 
 ## Google Drive sync
 
-Users press **Connect** in Settings. Chrome signs in with the Google account already in the browser (`identity.getAuthToken`): no sign-in window to set up, no Google Cloud steps, and Chrome renews the token itself.
+Users press **Connect** in Settings. No Google Cloud steps on their side.
+
+- With a Chrome Extension client configured, Chrome signs in with the Google account already in the browser.
+- Otherwise (or when Chrome has no usable account), the normal Google sign-in window opens.
 
 Ulist creates a folder called `Ulist` in the user's Drive (they can pick or create another one), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it only sees files and folders it created itself.
 
-### For the developer (one-time setup)
+**Developer setup (once):** register a client ID and paste it into `src/config.js`. Step-by-step, including the exact redirect URI and troubleshooting: [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
 
-1. In Google Cloud Console enable the **Google Drive API** and create an OAuth client of type **Chrome Extension** with Item ID `acadilnolhmgajolljlcchcnnodofcmc` (fixed by the `key` in the manifest).
-2. Paste the client ID into `chromeClientId` in `src/config.js` and run `python3 build.py`. The build writes it into the manifest's `oauth2` field.
-3. Configure the OAuth consent screen. `drive.file` is a non-sensitive scope, so going to production needs no security review. While in Testing mode only listed test users can sign in.
+## Updates
 
-Without a client ID the Connect button explains that the build is not configured.
+Ulist checks this repository every 6 hours (`update.json` on `main`). When a newer version exists, the extension icon shows a **NEW** badge, the Ulist button gets a red dot, and Settings shows the new version.
+
+Chrome cannot auto-update an extension installed with Load unpacked, so the update page does it in one click: pick the extension folder once, then **Update now** downloads the zip from `releases/`, writes the files over that folder and reloads the extension. Keep the extension in a folder of its own (not directly in Downloads or Home).
+
+To publish a new version: bump `VERSION` in `build.py`, run `python3 build.py` (it writes `releases/ulist-chrome-<version>.zip` and `update.json`), commit and push. If the extension is later published on the Chrome Web Store, Chrome updates it by itself and this mechanism is not needed.
 
 ## Known limits
 

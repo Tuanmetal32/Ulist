@@ -21,6 +21,11 @@
   U.btnRect = () => (mb ? mb.btn.getBoundingClientRect() : null);
   U.onPanel = (o) => { if (mb) mb.btn.classList.toggle('on', o); };
 
+  const paintUpd = async () => {
+    if (!mb) return;
+    const r = await U.send({ u: 'update', op: 'status' });
+    mb.btn.classList.toggle('upd', !!(r && r.available));
+  };
   function ensureMasthead() {
     const logo = document.querySelector('ytd-masthead #start #logo') || document.querySelector('ytd-masthead #logo');
     if (!logo) return;
@@ -32,7 +37,7 @@
       mb.btn = mb.wrap.querySelector('.mb');
       mb.btn.addEventListener('click', () => U.togglePanel(U.btnRect()));
     }
-    if (mb.host.previousElementSibling !== logo) logo.after(mb.host);
+    if (mb.host.previousElementSibling !== logo) { logo.after(mb.host); paintUpd(); }
   }
 
   /* ---------- watch page buttons ---------- */
@@ -189,6 +194,7 @@
   St.on((w) => {
     if (w === 'data') refreshActions();
     if (w === 'settings') paintActions();
+    if (w === 'update') paintUpd();
   });
 
   onNav();

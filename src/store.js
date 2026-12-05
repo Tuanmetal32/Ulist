@@ -86,6 +86,7 @@
         notify('settings');
       }
       if (ch['ulist-sync']) notify('sync');
+      if (ch['ulist-update']) notify('update');
     });
   }
 

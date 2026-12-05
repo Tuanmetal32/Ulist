@@ -11,26 +11,70 @@
     (await api.storage.local.get(KEY))[KEY]);
   const save = async (p) => { const c = await cfg(); await api.storage.local.set({ [KEY]: Object.assign(c, p) }); };
 
-  /* Chrome's own Google account (identity.getAuthToken, needs manifest oauth2) */
-  const configured = () => {
-    try { const m = api.runtime.getManifest(); return !!(m.oauth2 && m.oauth2.client_id); } catch (e) { return false; }
+  /* Two ways to get a token, tried in this order:
+     1. chrome.identity.getAuthToken: the Google account already in Chrome (needs manifest oauth2 = "Chrome Extension" client).
+     2. chrome.identity.launchWebAuthFlow: the normal Google sign-in window (needs ULIST_CONFIG.webClientId = "Web application" client).
+        This also works on Chromium, Brave, Edge and Chrome profiles without a signed-in account. */
+  const webId = () => (g.ULIST_CONFIG && g.ULIST_CONFIG.webClientId) || '';
+  const chromeOk = () => {
+    try { const m = api.runtime.getManifest(); return !!(api.identity.getAuthToken && m.oauth2 && m.oauth2.client_id); } catch (e) { return false; }
   };
+  const cancelled = (e) => /did not approve|cancel|closed|denied|access_denied/i.test(String((e && e.message) || e));
+
+  async function chromeToken(interactive) {
+    try {
+      const r = await api.identity.getAuthToken({ interactive: !!interactive, scopes: [SCOPE] });
+      const tk = typeof r === 'string' ? r : r && r.token;
+      if (!tk) throw new Error('no token');
+      return tk;
+    } catch (e) {
+      if (!interactive) throw new Error('login_required');
+      throw e;
+    }
+  }
+  async function webToken(interactive) {
+    const c = await cfg();
+    if (c.token && c.exp > Date.now() + 60000) return c.token;
+    if (!webId()) throw new Error('no_client');
+    const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+      client_id: webId(), response_type: 'token', redirect_uri: api.identity.getRedirectURL(),
+      scope: SCOPE, prompt: interactive ? 'select_account' : 'none',
+    });
+    let res;
+    try { res = await api.identity.launchWebAuthFlow({ url, interactive: !!interactive }); }
+    catch (e) { throw new Error(interactive ? String((e && e.message) || e) : 'login_required'); }
+    const h = new URLSearchParams(String(res).split('#')[1] || '');
+    if (!h.get('access_token')) throw new Error(h.get('error') === 'access_denied' ? 'access_denied' : 'login_required');
+    await save({ token: h.get('access_token'), exp: Date.now() + (+h.get('expires_in') || 3600) * 1000, mode: 'web', connected: true, error: '' });
+    return h.get('access_token');
+  }
   async function token(interactive) {
-    if (!configured()) throw new Error('no_client');
-    const r = await api.identity.getAuthToken({ interactive: !!interactive, scopes: [SCOPE] });
-    const tk = typeof r === 'string' ? r : r && r.token;
-    if (!tk) throw new Error('no token');
-    return tk;
+    const c = await cfg();
+    if (c.mode === 'web') return webToken(interactive);
+    if (chromeOk() && (c.mode === 'chrome' || interactive)) {
+      try {
+        const tk = await chromeToken(interactive);
+        if (c.mode !== 'chrome') await save({ mode: 'chrome' });
+        return tk;
+      } catch (e) {
+        if (c.mode === 'chrome' || cancelled(e) || !webId()) throw e;
+        /* no usable Google account in this browser: fall back to the sign-in window */
+      }
+    }
+    if (!chromeOk() && !webId()) throw new Error('no_client');
+    return webToken(interactive);
   }
 
   async function gf(url, opts, retry) {
     const tk = await token(false);
     const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + tk }, opts && opts.headers) }));
     if (r.status === 401 && !retry) {
-      try { await api.identity.removeCachedAuthToken({ token: tk }); } catch (e) { /* noop */ }
+      const c = await cfg();
+      if (c.mode === 'chrome') { try { await api.identity.removeCachedAuthToken({ token: tk }); } catch (e) { /* noop */ } }
+      else await save({ token: '', exp: 0 });
       return gf(url, opts, true);
     }
-    if (!r.ok) throw new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 160));
+    if (!r.ok) { const e = new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 160)); e.status = r.status; throw e; }
     return r;
   }
 
@@ -65,6 +109,19 @@
     await gf('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
   }
 
+  /* the chosen folder may have been deleted or trashed on Drive: make a fresh "Ulist" folder instead of failing */
+  async function ensureFolder(c) {
+    const id = c.folderId || 'root';
+    if (id === 'root') return id;
+    try {
+      const f = await (await gf(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`)).json();
+      if (!f.trashed) return id;
+    } catch (e) { if (e.status !== 404) throw e; }
+    const nf = await mkdir('root', 'Ulist');
+    await save({ folderId: nf.id, folderName: nf.name });
+    return nf.id;
+  }
+
   async function syncNow() {
     if (running) return running;
     running = (async () => {
@@ -72,7 +129,7 @@
       if (!c.connected) return;
       await save({ state: 'syncing', error: '' });
       try {
-        const folder = c.folderId || 'root';
+        const folder = await ensureFolder(c);
         const id = await findFile(folder);
         const local = await St.read();
         let merged = local, remoteStable = null;
@@ -100,7 +157,7 @@
     syncNow,
     async status() {
       const c = await cfg();
-      return { hasDefault: configured(), connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle' };
+      return { hasDefault: chromeOk() || !!webId(), mode: c.mode || '', connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle' };
     },
     async connect() {
       await token(true);
@@ -114,8 +171,9 @@
       return {};
     },
     async disconnect() {
-      try { await api.identity.removeCachedAuthToken({ token: await token(false) }); } catch (e) { /* noop */ }
-      await save({ connected: false, error: '' });
+      const c = await cfg();
+      if (c.mode === 'chrome') { try { await api.identity.removeCachedAuthToken({ token: await chromeToken(false) }); } catch (e) { /* noop */ } }
+      await save({ connected: false, token: '', exp: 0, mode: '', error: '' });
       return {};
     },
     async auto(v) { await save({ auto: !!v }); return {}; },

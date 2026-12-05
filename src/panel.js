@@ -195,6 +195,7 @@
   }
 
   /* ---------- settings ---------- */
+  async function loadUpd() { const r = await U.send({ u: 'update', op: 'status' }); if (r && !r.error) { S.upd = r; if (S.open && S.tab === 'set') renderSet(); } }
   async function loadSync() {
     const r = await U.send({ u: 'drive', op: 'status' });
     if (r && !r.error) { S.sync = r; if (S.open && S.tab === 'set') renderSet(); }
@@ -205,7 +206,9 @@
     const y = S.sync || {};
     const lang = U.lang;
     const stat = y.state === 'syncing' ? ['', t('syncing')] : y.connected ? ['ok', t('connected')] : ['', t('not_connected')];
-    const err = y.error ? `<div class="stat bad"><i></i>${t('err')}: ${esc(y.error)}</div>` : '';
+    const emsg = { login_required: 'relogin', no_client: 'no_client', access_denied: 'access_denied' }[y.error];
+    const err = y.error ? `<div class="stat bad" style="margin-top:12px"><i></i>${emsg ? t(emsg) : t('err') + ': ' + esc(y.error)}</div>` : '';
+    const u = S.upd || {};
     let fb = '';
     if (S.fb) {
       const bc = S.fb.path.map((p, i) => `<button data-act="fb-up" data-i="${i}">${esc(i === 0 ? t('root') : p.name)}</button>`).join('<span>/</span>');
@@ -237,6 +240,11 @@
         <div class="row"><button class="btn" data-act="drive-now"${y.state === 'syncing' ? ' disabled' : ''}>${t('sync_now')}</button><span style="color:var(--mute)">${t('last')}: ${fmtTime(y.lastSync)}</span></div>` : ''}
       </section>
       <section>
+        <h3>${t('upd')}</h3>
+        <div class="row" style="margin-top:0"><span class="stat ${u.available ? 'bad' : 'ok'}"><i></i>${t('upd_current')} ${esc(u.current || '')}${u.available ? ' · ' + t('upd_latest') + ' ' + esc(u.latest) : ''}</span>
+          <button class="btn${u.available ? ' pri' : ''}" data-act="upd-open">${t('upd_open')}</button></div>
+      </section>
+      <section>
         <h3>${t('backup')}</h3>
         <div class="row"><button class="btn" data-act="export">${t('export')}</button><button class="btn" data-act="import">${t('import')}</button><input type="file" accept=".json,application/json" data-file hidden></div>
         ${S.msg ? `<p style="margin-top:12px">${esc(S.msg)}</p>` : ''}
@@ -247,7 +255,7 @@
   function renderAll(anim) {
     renderTabs(anim);
     el.bd.dataset.tab = S.tab;
-    if (S.tab === 'set') { renderSet(); loadSync(); return; }
+    if (S.tab === 'set') { renderSet(); loadSync(); loadUpd(); return; }
     renderLeft(anim);
     renderRight(false);
   }
@@ -370,6 +378,7 @@
         break;
       }
       /* settings */
+      case 'upd-open': U.send({ u: 'openUpdate' }); break;
       case 'lang': await St.setSettings({ lang: b.dataset.l }); break;
       case 'drive-on': { const r = await U.send({ u: 'drive', op: 'connect' }); await loadSync(); if (r && r.error) { S.sync = Object.assign({}, S.sync, { error: r.error === 'no_client' ? t('no_client') : r.error }); renderSet(); } break; }
       case 'drive-off': await U.send({ u: 'drive', op: 'disconnect' }); S.fb = null; await loadSync(); break;

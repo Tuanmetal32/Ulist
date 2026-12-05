@@ -17,6 +17,7 @@ globalThis.ULIST_CSS = `
 .mb:hover{background:var(--hv)}
 .mb:hover::after,.mb.on::after{transform:scaleX(1)}
 .mb:active{transform:scale(.96)}
+.mb.upd::before{content:"";position:absolute;top:6px;right:0;width:7px;height:7px;background:var(--red)}
 
 /* ---- watch page buttons ---- */
 .ab{position:relative;height:36px;padding:0 14px;margin-right:8px;display:inline-flex;align-items:center;gap:6px;border-radius:2px;

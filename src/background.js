@@ -1,5 +1,5 @@
 /* Ulist - background (service worker on Chrome/Edge, event page on Firefox) */
-if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'lyrics.js', 'drive.js');
+if (typeof importScripts === 'function') importScripts('config.js', 'api.js', 'store.js', 'lyrics.js', 'drive.js', 'updater.js');
 
 (function (g) {
   const api = g.UAPI, St = g.UStore;
@@ -53,6 +53,8 @@ if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'ly
       case 'lyrics': return (await g.ULyrics.get(m)) || {};
       case 'feed': return { entries: (await feed(m.id)).entries };
       case 'resolve': return resolve(m.q);
+      case 'openUpdate': await api.tabs.create({ url: api.runtime.getURL('update.html') }); return {};
+      case 'update': return m.op === 'check' ? g.UUpdater.check() : g.UUpdater.status();
       case 'drive': {
         const D = g.UDrive;
         switch (m.op) {
@@ -84,9 +86,18 @@ if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'ly
     timer = setTimeout(() => g.UDrive.syncNow(), ms);
   };
   api.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch[St.KEY]) kick(5000); });
-  const arm = () => { try { api.alarms.create('ulist-sync', { periodInMinutes: 5 }); } catch (e) { /* noop */ } };
-  api.runtime.onInstalled.addListener(arm);
-  api.runtime.onStartup.addListener(() => { arm(); kick(1500); });
-  api.alarms.onAlarm.addListener((a) => { if (a.name === 'ulist-sync') kick(100); });
+  const arm = () => {
+    try {
+      api.alarms.create('ulist-sync', { periodInMinutes: 5 });
+      api.alarms.create('ulist-update', { periodInMinutes: 360 });
+    } catch (e) { /* noop */ }
+  };
+  api.runtime.onInstalled.addListener(() => { arm(); g.UUpdater.check(); });
+  api.runtime.onStartup.addListener(() => { arm(); kick(1500); g.UUpdater.check(); });
+  api.alarms.onAlarm.addListener((a) => {
+    if (a.name === 'ulist-sync') kick(100);
+    if (a.name === 'ulist-update') g.UUpdater.check();
+  });
+  api.action.onClicked.addListener(() => api.tabs.create({ url: api.runtime.getURL('update.html') }));
   arm();
 })(typeof globalThis !== 'undefined' ? globalThis : self);

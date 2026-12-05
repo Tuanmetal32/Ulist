@@ -5,11 +5,12 @@ import base64, hashlib, json, os, shutil, struct, subprocess, sys, zipfile, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.0.0'
+VERSION = '1.1.0'
+NOTES = 'Self-update from GitHub, more robust Google Drive sign-in.'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
-         'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*']
+         'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*', 'https://raw.githubusercontent.com/*']
 
 
 def key_b64():
@@ -65,6 +66,7 @@ def manifest():
         'permissions': ['storage', 'unlimitedStorage', 'identity', 'alarms'],
         'host_permissions': HOSTS,
         'background': {'service_worker': 'background.js'},
+        'action': {'default_title': 'Ulist'},
         'content_scripts': [{'matches': ['https://www.youtube.com/*'], 'js': CONTENT_JS, 'run_at': 'document_idle'}],
         'web_accessible_resources': [{'resources': ['page.js'], 'matches': ['https://www.youtube.com/*']}],
     }
@@ -80,7 +82,7 @@ def build():
     os.makedirs(os.path.join(out, 'icons'))
     for f in os.listdir(SRC):
         p = os.path.join(SRC, f)
-        if os.path.isfile(p) and f != 'config.js':  # build-time only
+        if os.path.isfile(p):
             shutil.copy(p, out)
     for s in (16, 32, 48, 128):
         open(os.path.join(out, 'icons', f'{s}.png'), 'wb').write(png(s))
@@ -94,9 +96,23 @@ def build():
     return zp
 
 
+def publish(zp):
+    """Copy the zip to releases/ and point update.json (read by installed copies) at it."""
+    rel = os.path.join(ROOT, 'releases')
+    os.makedirs(rel, exist_ok=True)
+    name = os.path.basename(zp)
+    shutil.copy(zp, os.path.join(rel, name))
+    json.dump({'version': VERSION, 'zip': 'releases/' + name, 'notes': NOTES}, open(os.path.join(ROOT, 'update.json'), 'w'), indent=2)
+    open(os.path.join(ROOT, 'update.json'), 'a').write('\n')
+
+
 if __name__ == '__main__':
     os.makedirs(DIST, exist_ok=True)
     shutil.rmtree(os.path.join(DIST, 'firefox'), ignore_errors=True)
-    print('built', build())
+    zp = build()
+    print('built', zp)
+    if '--no-publish' not in sys.argv:
+        publish(zp)
+        print('wrote update.json + releases/' + os.path.basename(zp))
     print('Chrome extension ID:', ext_id(key_b64()))
-    print('oauth2 client:', chrome_client_id() or '(not set: fill chromeClientId in src/config.js)')
+    print('oauth2 client:', chrome_client_id() or '(not set: optional, see src/config.js)')

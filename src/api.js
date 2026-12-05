@@ -35,6 +35,11 @@
       sync_now: 'Đồng bộ ngay', last: 'Lần cuối', never: 'Chưa lần nào', syncing: 'Đang đồng bộ…',
       backup: 'Sao lưu', export: 'Xuất JSON', import: 'Nhập JSON', imported: 'Đã nhập và gộp dữ liệu',
       save: 'Lưu', copy: 'Sao chép', copied: 'Đã chép', no_folders: 'Không có thư mục con',
+      relogin: 'Cần đăng nhập lại Google. Bấm Kết nối.', access_denied: 'Google từ chối quyền truy cập. Nếu ứng dụng đang ở chế độ Testing, tài khoản này phải nằm trong danh sách test.',
+      upd: 'Cập nhật', upd_current: 'Đang dùng', upd_latest: 'Bản mới nhất', upd_new: 'có bản mới', upd_check: 'Kiểm tra', upd_install: 'Cập nhật ngay', upd_open: 'Mở trang cập nhật',
+      upd_intro: 'Ulist lấy bản mới từ GitHub. Chrome không tự cập nhật extension cài thủ công, nên Ulist ghi đè trực tiếp lên thư mục đang dùng rồi tải lại.',
+      upd_folder_hint: 'Lần đầu, chọn đúng thư mục chứa extension (thư mục có manifest.json). Hãy để extension trong thư mục riêng, không đặt thẳng trong Downloads hay thư mục Home.',
+      upd_pick: 'Chọn thư mục chứa extension Ulist…', upd_wrong: 'Thư mục này không phải thư mục Ulist (không thấy manifest.json của Ulist).', upd_download: 'Đang tải bản mới…', upd_write: 'Đang ghi tệp…', upd_done: 'Xong. Đang tải lại extension…', upd_cancel: 'Đã huỷ.', upd_checking: 'Đang kiểm tra…',
       err: 'Lỗi', lyric_src: 'Nguồn', created: 'Đã tạo', hint_float: 'Mở cửa sổ nổi luôn hiện trên màn hình',
     },
     en: {
@@ -62,6 +67,11 @@
       sync_now: 'Sync now', last: 'Last sync', never: 'Never', syncing: 'Syncing…',
       backup: 'Backup', export: 'Export JSON', import: 'Import JSON', imported: 'Imported and merged',
       save: 'Save', copy: 'Copy', copied: 'Copied', no_folders: 'No subfolders',
+      relogin: 'Google sign-in needed again. Press Connect.', access_denied: 'Google denied access. If the app is in Testing mode, this account must be on the test-user list.',
+      upd: 'Update', upd_current: 'Installed', upd_latest: 'Latest', upd_new: 'new version', upd_check: 'Check', upd_install: 'Update now', upd_open: 'Open update page',
+      upd_intro: 'Ulist gets new versions from GitHub. Chrome cannot auto-update a manually installed extension, so Ulist overwrites its own folder and reloads.',
+      upd_folder_hint: 'The first time, pick the folder that holds the extension (the one with manifest.json). Keep it in a folder of its own, not directly in Downloads or Home.',
+      upd_pick: 'Pick the folder that holds the Ulist extension…', upd_wrong: 'This is not the Ulist folder (no Ulist manifest.json found).', upd_download: 'Downloading the new version…', upd_write: 'Writing files…', upd_done: 'Done. Reloading the extension…', upd_cancel: 'Cancelled.', upd_checking: 'Checking…',
       err: 'Error', lyric_src: 'Source', created: 'Created', hint_float: 'Open a floating window that stays on screen',
     },
   };
