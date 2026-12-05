@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build Ulist for Chrome (dist/chrome + zip). No dependencies."""
-import base64, hashlib, json, os, shutil, struct, subprocess, sys, zipfile, zlib
+import base64, hashlib, json, os, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.1.0'
-NOTES = 'Self-update from GitHub, more robust Google Drive sign-in.'
+VERSION = '1.1.1'
+NOTES = 'New Ulist wordmark icon; GitHub Releases are created automatically.'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
@@ -34,26 +34,6 @@ def ext_id(b64):
     return ''.join(chr(ord('a') + int(c, 16)) for c in h)
 
 
-def png(size):
-    """Red square with a white geometric U, hard edges, 4x supersampled."""
-    ss = 4
-    def px(x, y):
-        u, v = x / (size * ss), y / (size * ss)
-        in_u = (0.26 <= u <= 0.38 or 0.62 <= u <= 0.74) and 0.22 <= v <= 0.70 or (0.26 <= u <= 0.74 and 0.58 <= v <= 0.72)
-        return in_u
-    raw = bytearray()
-    for y in range(size):
-        raw.append(0)
-        for x in range(size):
-            c = sum(px(x * ss + i, y * ss + j) for i in range(ss) for j in range(ss)) / (ss * ss)
-            r = round(230 + (255 - 230) * c); g = round(0 + 255 * c); b = round(35 + (255 - 35) * c)
-            raw += bytes((r, g, b, 255))
-    def chunk(t, d):
-        c = struct.pack('>I', len(d)) + t + d
-        return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
-
-
 def manifest():
     m = {
         'manifest_version': 3,
@@ -79,13 +59,11 @@ def manifest():
 def build():
     out = os.path.join(DIST, 'chrome')
     shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(os.path.join(out, 'icons'))
+    shutil.copytree(os.path.join(SRC, 'icons'), os.path.join(out, 'icons'))  # red "Ulist" wordmark, see assets/logo.png
     for f in os.listdir(SRC):
         p = os.path.join(SRC, f)
         if os.path.isfile(p):
             shutil.copy(p, out)
-    for s in (16, 32, 48, 128):
-        open(os.path.join(out, 'icons', f'{s}.png'), 'wb').write(png(s))
     json.dump(manifest(), open(os.path.join(out, 'manifest.json'), 'w'), indent=2, ensure_ascii=False)
     zp = os.path.join(DIST, f'ulist-chrome-{VERSION}.zip')
     with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:

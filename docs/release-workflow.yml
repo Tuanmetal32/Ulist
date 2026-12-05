@@ -1,0 +1,27 @@
+name: Release
+
+# Pushing a tag like v1.1.1 publishes a GitHub Release with the zip that build.py committed to releases/.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          ZIP="releases/ulist-chrome-${VER}.zip"
+          test -f "$ZIP" || { echo "missing $ZIP (run build.py and commit it first)"; exit 1; }
+          NOTES=$(python3 -c "import json;print(json.load(open('update.json')).get('notes',''))")
+          gh release create "$TAG" "$ZIP" --title "Ulist ${VER}" --notes "${NOTES}
+
+          Install: unzip into a folder of its own, open chrome://extensions, enable Developer mode, Load unpacked. Installed copies update themselves from the extension's update page."
