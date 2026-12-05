@@ -3,7 +3,7 @@
   const U = g.U, St = g.UStore, esc = U.esc, t = (k) => U.t(k);
   const S = (U.S = {
     open: false, tab: 'pl', pl: null, ch: null, sort: { k: 'shuf', d: -1 }, shuf: {}, feed: {},
-    home: { filter: 'all', limit: 48 },
+    home: { filter: 'all', limit: 36 },
     yt: { st: 'idle', list: [], at: 0, err: '' }, ytv: {},
     limit: 150, editing: false, delArm: null, addErr: '', busy: false, sync: null, msg: '', view: [],
   });
@@ -244,13 +244,50 @@
     const m = new Map(list.map((v) => [v.id, v]));
     return o.map((i) => m.get(i));
   }
-  function cardHtml(v, i) {
-    const stars = [1, 2, 3].map((n) => `<button class="${(v.stars || 0) >= n ? 'on' : ''}" data-act="star" data-n="${n}" aria-label="${n}">${U.ic('star', 15)}</button>`).join('');
+  /* Picgallery-style wall: masonry columns, thumbnails only, details on hover, endless scroll */
+  const RATIOS = [16 / 9, 16 / 9, 4 / 3, 1];
+  const ratioOf = (id) => RATIOS[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % RATIOS.length];
+  const wallCols = () => { const w = el.home.clientWidth; return w >= 1000 ? 4 : w >= 700 ? 3 : 2; };
+  let wallObs = null;
+
+  function cardHtml(v) {
+    const r = ratioOf(v.id), st = v.stars || 0;
+    const pick = [1, 2, 3].map((n) => `<button class="${st >= n ? 'on' : ''}" data-act="star" data-n="${n}" aria-label="${n}">${U.ic('star', 16)}</button>`).join('');
     const meta2 = [esc(v.channel || ''), U.fmtViews(v.views)].filter(Boolean).join(' · ');
-    return `<div class="gc${i === 0 ? ' big' : ''}" data-k="${esc(v.id)}" data-id="${esc(v.id)}">
-      <button class="th" data-act="play" aria-label="${esc(v.title || '')}"><img loading="lazy" src="${U.thumb(v.id)}" alt=""><span class="pl">${U.ic('play', i === 0 ? 40 : 28)}</span>${v.duration ? `<span class="du">${U.fmtDur(v.duration)}</span>` : ''}</button>
-      <div class="gm"><div class="vt" data-act="play">${esc(v.title || v.id)}</div><div class="vc">${meta2}</div><div class="stars sm">${stars}</div></div></div>`;
+    return `<div class="gc" data-k="${esc(v.id)}" data-id="${esc(v.id)}" data-act="play" data-r="${(1 / r).toFixed(4)}" title="${esc(v.title || '')}">
+      <div class="ph" style="padding-top:${(100 / r).toFixed(3)}%"></div>
+      <img loading="lazy" decoding="async" alt="" src="${U.thumb(v.id)}">
+      ${v.duration ? `<span class="du">${U.fmtDur(v.duration)}</span>` : ''}
+      ${st ? `<span class="rated">${U.ic('star', 14)}${st}</span>` : ''}
+      <div class="pick">${pick}</div>
+      <div class="gov"><div class="vt">${esc(v.title || v.id)}</div><div class="vc">${meta2}</div></div></div>`;
   }
+  function wallBuild(list) {
+    const wall = el.home.querySelector('.wall');
+    if (!wall) return;
+    wall.innerHTML = '';
+    const cols = [], hs = [];
+    for (let i = 0; i < wallCols(); i++) { const c = document.createElement('div'); c.className = 'wc'; wall.appendChild(c); cols.push(c); hs.push(0); }
+    wall._cols = cols; wall._hs = hs; wall._n = 0; wall._list = list;
+    wallMore(wall);
+  }
+  function wallMore(wall, batch) {
+    const list = wall._list, end = Math.min(list.length, wall._n + (batch || 36));
+    const tpl = document.createElement('template');
+    for (let i = wall._n; i < end; i++) {
+      tpl.innerHTML = cardHtml(list[i]);
+      const card = tpl.content.firstElementChild;
+      let k = 0; for (let j = 1; j < wall._hs.length; j++) if (wall._hs[j] < wall._hs[k] - 0.01) k = j;
+      wall._cols[k].appendChild(card);
+      wall._hs[k] += parseFloat(card.dataset.r) + 0.04;
+      const img = card.querySelector('img');
+      img.onload = () => img.classList.add('ok');
+      if (img.complete) img.classList.add('ok');
+    }
+    wall._n = end;
+    S.home.limit = end;
+  }
+
   function renderHome(keep, anim) {
     if (!el.home) return;
     const d = St.data, lists = St.plList(d);
@@ -258,20 +295,28 @@
     const all = homeVideos();
     S.view = all;
     const chips = [['all', t('home_all')]].concat(lists.map((p) => [p.id, p.name])).map(([id, n]) => `<button class="chip${S.home.filter === id ? ' on' : ''}" data-act="home-filter" data-f="${esc(id)}">${esc(n)}</button>`).join('');
-    const cards = all.slice(0, S.home.limit).map(cardHtml).join('');
-    const more = all.length > S.home.limit ? `<div class="more" data-k="more"><button class="btn" data-act="home-more">${t('more')} (${all.length - S.home.limit})</button></div>` : '';
     const top = el.home.scrollTop;
-    const body = all.length ? `<div class="grid">${cards}</div>${more}` : `<div class="note">${t('home_empty')}</div>`;
-    const html = `<div class="hh"><h2>${t('home_title')}</h2><span class="m">${all.length} ${t('videos')}</span><span class="sp"></span>
+    const keepN = keep ? Math.max(36, S.home.limit) : 36;
+    el.home.innerHTML = `<div class="hbar"><div class="hh"><h2>${t('home_title')}</h2><span class="m">${all.length} ${t('videos')}</span><span class="sp"></span>
         <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button>
         <button class="btn" data-act="home-shuffle">${U.ic('shuffle', 15)}${t('reshuffle')}</button></div>
-      <div class="chips">${chips}</div>${body}`;
-    el.home.innerHTML = html;
-    if (anim && all.length && !U.reduce()) {
-      [...el.home.querySelector('.grid').children].slice(0, 24).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 20, easing: U.EASE, fill: 'backwards' }));
-    }
+      <div class="chips">${chips}</div></div>
+      ${all.length ? '<div class="wall"></div><div class="sent"></div>' : `<div class="note">${t('home_empty')}</div>`}`;
+    if (wallObs) { wallObs.disconnect(); wallObs = null; }
+    if (!all.length) return;
+    const wall = el.home.querySelector('.wall');
+    wallBuild(all);
+    if (keepN > 36) wallMore(wall, keepN - 36);
+    wallObs = new IntersectionObserver((es) => { if (es[0].isIntersecting && wall._n < wall._list.length) wallMore(wall); }, { root: el.home, rootMargin: '900px 0px' });
+    wallObs.observe(el.home.querySelector('.sent'));
+    if (anim && !U.reduce()) [...wall.querySelectorAll('.gc')].slice(0, 24).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 18, easing: U.EASE, fill: 'backwards' }));
     if (keep) el.home.scrollTop = top;
   }
+  addEventListener('resize', () => {
+    if (!S.open || S.tab !== 'home' || !el.home) return;
+    const wall = el.home.querySelector('.wall');
+    if (wall && wall._cols && wall._cols.length !== wallCols()) { const n = wall._n; wallBuild(wall._list); if (n > 36) wallMore(wall, n - 36); }
+  });
 
   /* ---------- settings ---------- */
   async function loadUpd() { const r = await U.send({ u: 'update', op: 'status' }); if (r && !r.error) { S.upd = r; if (S.open && S.tab === 'set') renderSet(); } }
@@ -437,9 +482,8 @@
         break;
       }
       case 'sel': select(b.dataset.id); break;
-      case 'home-filter': S.home.filter = b.dataset.f; S.home.limit = 48; delete S.shuf[homeKey()]; renderHome(false, true); break;
-      case 'home-shuffle': delete S.shuf[homeKey()]; S.home.limit = 48; renderHome(false, true); break;
-      case 'home-more': S.home.limit += 48; renderHome(true); break;
+      case 'home-filter': S.home.filter = b.dataset.f; S.home.limit = 36; delete S.shuf[homeKey()]; renderHome(false, true); break;
+      case 'home-shuffle': delete S.shuf[homeKey()]; S.home.limit = 36; renderHome(false, true); break;
       case 'yt-reload': loadYt(true); if (isYt(S.pl)) loadYtVideos(S.pl, true); break;
       case 'sort': {
         const k = b.dataset.k;
@@ -516,7 +560,7 @@
     build();
     S.open = true; S.sort = { k: 'shuf', d: -1 }; S.limit = 150; S.editing = false; S.delArm = null; S.msg = '';
     pickDefault();
-    S.tab = 'home'; S.home.limit = 48; delete S.shuf[homeKey()];
+    S.tab = 'home'; S.home.limit = 36; delete S.shuf[homeKey()];
     el.scrim.hidden = false;
     requestAnimationFrame(() => el.scrim.classList.add('in'));
     el.panel.hidden = false;

@@ -10,6 +10,7 @@ globalThis.ULIST_CSS = `
 :where(.u) button{cursor:pointer;background:none;border:0;padding:0}
 .u svg{display:block;flex:none}
 .u :focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.u .panel:focus,.u .panel:focus-visible{outline:none}
 
 /* ---- masthead button ---- */
 .mb{position:relative;display:inline-flex;align-items:center;height:40px;padding:0 10px;margin-left:6px;color:var(--red);font:800 24px/1 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;transition:background .25s var(--ease),transform .15s var(--ease)}
@@ -52,30 +53,41 @@ globalThis.ULIST_CSS = `
 .bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=home] .left,.bd[data-tab=home] .right{display:none}
 .bd:not([data-tab=set]) .set{display:none}
 .bd:not([data-tab=home]) .home{display:none}
-.home{overflow:auto;padding:22px 26px 34px;scrollbar-width:thin;min-height:0}
+.home{overflow:auto;padding:0 8px 24px;scrollbar-width:thin;min-height:0}
+.hbar{position:sticky;top:0;z-index:5;padding:16px 8px 0;margin:0 -8px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .hh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-.hh h2{margin:0;font:800 28px/1.05 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
+.hh h2{margin:0;font:800 26px/1.05 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
 .hh .m{color:var(--mute);font-variant-numeric:tabular-nums}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 18px;scrollbar-width:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:30px;padding:0 14px;border:1px solid var(--line);color:var(--mute);font-weight:500;white-space:nowrap;transition:background .25s var(--ease),color .25s,border-color .25s,transform .12s}
 .chip:hover{color:var(--ink);border-color:var(--mute)}
 .chip:active{transform:scale(.96)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));grid-auto-flow:dense;gap:22px 16px}
-.gc{position:relative;min-width:0}
-.gc .th{width:100%}
-.gc.big{grid-column:span 2;grid-row:span 2}
-.gc .gm{padding:9px 2px 0}
-.gc .vt{font-size:14px}
-.gc.big .vt{font-size:20px;font-weight:700;letter-spacing:-.015em;-webkit-line-clamp:3}
-.gc.big .vc{font-size:13.5px}
-.gc .stars.sm{margin:4px 0 0 -4px}
-.gc .stars.sm button{width:22px;height:22px}
-.gc .stars.sm button{opacity:0;transition:opacity .2s,color .2s,transform .2s var(--ease)}
-.gc:hover .stars.sm button,.gc .stars.sm button.on{opacity:1}
-.gc .th{transition:transform .45s var(--ease)}
-.gc:hover .th{transform:translateY(-3px)}
+.wall{display:flex;gap:8px;align-items:flex-start;padding-top:8px}
+.wc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.gc{position:relative;overflow:hidden;background:var(--bg3);border-radius:2px;cursor:pointer;outline:2px solid transparent;outline-offset:-2px;transition:outline-color .15s}
+.gc:hover{outline-color:var(--red)}
+.gc .ph{width:100%}
+.gc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .35s,transform .6s var(--ease)}
+.gc img.ok{opacity:1}
+.gc:hover img{transform:scale(1.045)}
+.gc .du{position:absolute;left:8px;bottom:8px;padding:1px 6px;background:rgba(0,0,0,.72);color:#fff;font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums;transition:opacity .2s}
+.gc .rated{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:2px;padding:1px 6px;background:rgba(0,0,0,.72);color:#ff4d63;font-size:11.5px;font-weight:700;transition:opacity .2s}
+.gc .rated svg{fill:currentColor}
+.gc .pick{position:absolute;top:6px;right:6px;display:flex;gap:1px;padding:2px;background:rgba(0,0,0,.62);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .3s var(--ease)}
+.gc .pick button{width:26px;height:26px;display:grid;place-items:center;color:#fff}
+.gc .pick button svg{fill:transparent;transition:fill .2s,transform .3s var(--ease)}
+.gc .pick button:hover{transform:scale(1.15)}
+.gc .pick button.on{color:#ff4d63}
+.gc .pick button.on svg{fill:currentColor}
+.gc .gov{position:absolute;inset:auto 0 0 0;padding:34px 10px 9px;background:linear-gradient(transparent,rgba(0,0,0,.88));color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .35s var(--ease);pointer-events:none}
+.gc .gov .vt{color:#fff;font-size:13.5px;cursor:default}
+.gc .gov .vc{color:rgba(255,255,255,.78);font-size:12px;margin-top:2px}
+.gc:hover .gov,.gc:hover .pick{opacity:1;transform:none}
+.gc:hover .du,.gc:hover .rated{opacity:0}
+@media (hover:none){.gc .gov,.gc .pick{opacity:1;transform:none}.gc .du,.gc .rated{opacity:0}}
+.sent{height:1px}
 
 .left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg2)}
 .add{display:flex;flex:none;padding:12px;gap:0;border-bottom:1px solid var(--line)}
