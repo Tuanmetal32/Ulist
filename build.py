@@ -5,8 +5,8 @@ import base64, hashlib, json, os, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.1.1'
-NOTES = 'New Ulist wordmark icon; GitHub Releases are created automatically.'
+VERSION = '1.1.2'
+NOTES = 'Red Ulist wordmark icon; one-command releases'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
