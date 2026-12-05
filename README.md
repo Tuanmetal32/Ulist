@@ -18,6 +18,8 @@ Requires Chrome 116 or newer.
 python3 build.py
 ```
 
+A ready-made package is in [`releases/`](releases/): unzip it and use Load unpacked. Or build it yourself:
+
 This creates `dist/chrome` and `dist/ulist-chrome-<version>.zip`. Open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select `dist/chrome`.
 
 ## Google Drive sync
