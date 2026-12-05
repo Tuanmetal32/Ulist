@@ -83,10 +83,10 @@
     el.panel.addEventListener('click', onClick);
     el.panel.addEventListener('submit', onSubmit);
     el.panel.addEventListener('change', onChange);
-    el.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (S.editing) { S.editing = false; if (S.tab === 'pl') renderPl(true); else renderHead(); } else U.closePanel(); } });
+    el.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (S.editing) { S.editing = false; renderPl(true); } else U.closePanel(); } });
     St.on((w) => {
       if (!S.open) return;
-      if (w === 'data') { if (S.tab === 'pl') renderPl(true); else { renderLeft(false); if (S.tab !== 'set') { renderHead(); renderRows(true); } } }
+      if (w === 'data') { if (wallTab()) { renderLeft(false); renderPl(true); } else { renderLeft(false); if (S.tab !== 'set') { renderHead(); renderRows(true); } } }
       else if (w === 'settings') renderAll(false);
       else if (w === 'sync') loadSync();
     });
@@ -102,12 +102,13 @@
   function selected() { return S.tab === 'pl' ? S.pl : S.ch; }
 
   function renderLeft(anim) {
-    if (S.tab !== 'ch') return;
+    if (!wallTab()) return;
     const d = St.data, isPl = S.tab === 'pl';
     el.input.placeholder = isPl ? t('new_pl') : t('ch_ph');
     const list = isPl ? St.plList(d) : St.chList(d);
     const rc = d.recent && d.recent.type === S.tab ? d.recent.id : null;
-    el.items.innerHTML = (list.length ? list.map((x) => {
+    const allRow = isPl ? `<button class="li${S.pl === 'all' ? ' on' : ''}" data-act="sel" data-id="all"><span class="n">${t('home_all')} · ${t('home_rand')}</span></button>` : '';
+    el.items.innerHTML = allRow + (list.length ? list.map((x) => {
       const on = x.id === selected();
       const tag = x.id === rc ? `<span class="tag">${t('recent')}</span>` : '';
       const tail = isPl ? `<span class="c">${St.plCount(d, x.id)}</span>` : '';
@@ -227,7 +228,7 @@
   /* ---------- Playlist page: Picgallery-style wall (default view = random videos from every playlist) ---------- */
   const RATIOS = [16 / 9, 16 / 9, 4 / 3, 1];
   const ratioOf = (id) => RATIOS[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % RATIOS.length];
-  const wallCols = () => { const w = el.home.clientWidth; return w >= 1000 ? 4 : w >= 700 ? 3 : 2; };
+  const wallCols = () => { const w = el.home.clientWidth; return w >= 1250 ? 5 : w >= 950 ? 4 : w >= 650 ? 3 : 2; };
   let wallObs = null;
 
   function allVideos() {
@@ -241,6 +242,7 @@
     if (S.pl === 'all') return { id: 'all', name: t('home_title'), all: true };
     return current();
   }
+  const wallTab = () => S.tab === 'pl' || S.tab === 'ch';
   const removable = () => S.tab === 'pl' && S.pl !== 'all' && !isYt(S.pl);
 
   function cardHtml(v) {
@@ -294,39 +296,31 @@
   function renderPl(keep, anim) {
     if (!el.home) return;
     if (S.editing && el.home.querySelector('.hh input')) return;
-    const d = St.data;
-    if (!curPl()) S.pl = 'all';
-    const it = curPl();
+    const d = St.data, isCh = S.tab === 'ch';
+    if (!isCh && !curPl()) S.pl = 'all';
+    const it = isCh ? current() : curPl();
+    if (!it) { el.home.innerHTML = `<div class="note">${t('pick')}</div>`; S.view = []; return; }
     const all = sorted(rawVideos());
     S.view = all;
     const yv = it.yt ? S.ytv[it.id] : null;
-    const loading = !!(yv && yv.loading && !(yv.items && yv.items.length));
-    const lists = St.plList(d);
-    const rc = d.recent && d.recent.type === 'pl' ? d.recent.id : null;
-    const chip = (id, name, n, dot) => `<button class="chip${S.pl === id ? ' on' : ''}" data-act="pl-sel" data-id="${esc(id)}">${esc(name)}${n ? `<span class="n">${n}</span>` : ''}${dot ? '<i class="dot"></i>' : ''}</button>`;
-    const row1 = chip('all', t('home_all')) + lists.map((p) => chip(p.id, p.name, St.plCount(d, p.id), p.id === rc)).join('')
-      + `<form class="addpl" data-form="addpl" autocomplete="off"><input name="v" maxlength="80" placeholder="${t('new_pl')}"><button aria-label="${t('add')}">${U.ic('plus', 16)}</button></form>`;
-    const y = S.yt;
-    let yrow;
-    if (y.st === 'loading' || y.st === 'idle') yrow = `<span class="chlabel">${t('yt_account')}</span><span class="chnote">${t('yt_loading')}</span>`;
-    else if (y.st === 'err') yrow = `<span class="chlabel">${t('yt_account')}</span><span class="chnote">${y.err === 'login_required' ? t('yt_login') : t('yt_fail') + ': ' + esc(y.err)}</span><button class="lnk" data-act="yt-reload">${t('yt_refresh')}</button>`;
-    else yrow = `<span class="chlabel">${t('yt_account')}</span>` + (y.list.length ? y.list.map((p) => chip('yt:' + p.id, ytName(p), p.count || '')).join('') : `<span class="chnote">${t('yt_none')}</span>`) + `<button class="lnk" data-act="yt-reload">${t('yt_refresh')}</button>`;
+    const loading = isCh ? S.feed[it.id] === 'loading' : !!(yv && yv.loading && !(yv.items && yv.items.length));
     const armed = S.delArm === it.id;
-    const tail = it.yt
-      ? `<a class="btn" href="https://www.youtube.com/playlist?list=${esc(it.ytid)}" target="_self" style="text-decoration:none;color:inherit">${t('yt_open')}</a>`
-      : it.all ? '' : `<button class="btn" data-act="rename">${t('rename')}</button><button class="btn${armed ? ' warn' : ''}" data-act="del">${armed ? t('del_ok') : t('del')}</button>`;
+    const tail = isCh
+      ? `<a class="btn" href="https://www.youtube.com/channel/${esc(it.id)}" target="_self" style="text-decoration:none;color:inherit">${t('open_ch')}</a><button class="btn${armed ? ' warn' : ''}" data-act="del">${armed ? t('del_ok') : t('ch_remove')}</button>`
+      : it.yt
+        ? `<a class="btn" href="https://www.youtube.com/playlist?list=${esc(it.ytid)}" target="_self" style="text-decoration:none;color:inherit">${t('yt_open')}</a>`
+        : it.all ? '' : `<button class="btn" data-act="rename">${t('rename')}</button><button class="btn${armed ? ' warn' : ''}" data-act="del">${armed ? t('del_ok') : t('del')}</button>`;
     let body;
     if (all.length) body = '<div class="wall"></div><div class="sent"></div>';
     else {
-      let m = loading ? t('loading') : it.all ? t('home_empty') : t('empty_list');
+      let m = loading ? t('loading') : isCh ? t('empty_feed') : it.all ? t('home_empty') : t('empty_list');
       if (yv && yv.err) m = yv.err === 'login_required' ? t('yt_login') : t('yt_fail') + ': ' + esc(yv.err);
       body = `<div class="note">${m}</div>`;
     }
     const top = el.home.scrollTop;
     const keepN = keep ? Math.max(36, S.limit) : 36;
     el.home.innerHTML = `<div class="hbar"><div class="hh"><h2>${esc(it.name)}</h2><span class="m">${loading ? t('loading') : all.length + ' ' + t('videos')}</span><span class="sp"></span>
-        <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button><div class="seg">${segHtml()}<i class="pill"></i></div>${tail}</div>
-      <div class="chips">${row1}</div><div class="chips yt">${yrow}</div></div>${body}`;
+        <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button><div class="seg">${segHtml()}<i class="pill"></i></div>${tail}</div></div>${body}`;
     U.slide(el.home.querySelector('.pill'), el.home.querySelector('.seg'), 'button.on', false);
     if (wallObs) { wallObs.disconnect(); wallObs = null; }
     if (!all.length) return;
@@ -339,7 +333,7 @@
     if (keep) el.home.scrollTop = top;
   }
   addEventListener('resize', () => {
-    if (!S.open || S.tab !== 'pl' || !el.home) return;
+    if (!S.open || !wallTab() || !el.home) return;
     const wall = el.home.querySelector('.wall');
     if (wall && wall._cols && wall._cols.length !== wallCols()) { const n = wall._n; wallBuild(wall._list); if (n > 36) wallMore(wall, n - 36); }
   });
@@ -350,12 +344,13 @@
       S.next.slice(0, 30).forEach((id) => { const im = new Image(); im.decoding = 'async'; im.src = U.thumb(id); });
     } catch (e) { /* cosmetic */ }
   };
-  U.panelRefresh = () => { if (S.open && S.tab === 'pl') renderPl(true); };
+  U.panelRefresh = () => { if (S.open && S.tab === 'pl') { renderLeft(false); renderPl(true); } };
   function selectPl(id) {
     S.pl = id; S.editing = false; S.delArm = null;
     S.sort = { k: 'shuf', d: -1 };
     delete S.shuf[ctxKey()];
     S.limit = 36;
+    if (el.items) { el.items.querySelectorAll('.li').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); placeMark(true); }
     renderPl(false, true);
     if (isYt(id)) loadYtVideos(id);
   }
@@ -411,10 +406,9 @@
   function renderAll(anim) {
     renderTabs(anim);
     el.bd.dataset.tab = S.tab;
-    if (S.tab === 'pl') { renderPl(false); return; }
     if (S.tab === 'set') { renderSet(); loadSync(); loadUpd(); return; }
     renderLeft(anim);
-    renderRight(false);
+    renderPl(false);
   }
 
   /* ================= actions ================= */
@@ -434,7 +428,7 @@
     S.feed[id] = 'loading';
     const r = await U.send({ u: 'feed', id });
     S.feed[id] = r && r.entries ? { at: Date.now(), entries: r.entries } : { at: Date.now(), entries: [] };
-    if (S.open && S.tab === 'ch' && S.ch === id) { renderHead(); renderRows(false); }
+    if (S.open && S.tab === 'ch' && S.ch === id) renderPl(true);
   }
 
   /* network + cache live in ytsync.js; the panel only asks and redraws */
@@ -443,14 +437,14 @@
 
   function select(id) {
     S.ch = id;
-    S.editing = false; S.delArm = null; S.limit = 150;
+    S.editing = false; S.delArm = null;
     S.sort = { k: 'shuf', d: -1 };
     delete S.shuf[ctxKey()];
     el.items.querySelectorAll('.li').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
     placeMark(true);
-    renderRight(true);
-    if (S.tab === 'ch') loadFeed(id);
-    if (isYt(id)) loadYtVideos(id);
+    S.limit = 36;
+    renderPl(false, true);
+    loadFeed(id);
   }
 
   function playFrom(idx) {
@@ -479,8 +473,7 @@
     if (S.tab === 'pl') {
       const id = await St.createPlaylist(v);
       el.input.value = '';
-      S.pl = id;
-      renderLeft(false); select(id);
+      renderLeft(false); selectPl(id);
     } else {
       el.form.querySelector('button').disabled = true;
       const r = await U.send({ u: 'resolve', q: v });
@@ -512,7 +505,7 @@
         el.bd.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 260, easing: U.EASE });
         break;
       }
-      case 'sel': select(b.dataset.id); break;
+      case 'sel': if (S.tab === 'pl') selectPl(b.dataset.id); else select(b.dataset.id); break;
       case 'pl-sel': selectPl(b.dataset.id); break;
       case 'yt-reload': loadYt(true); if (isYt(S.pl)) loadYtVideos(S.pl, true); break;
       case 'sort': {
@@ -520,7 +513,7 @@
         if (k === 'shuf') { delete S.shuf[ctxKey()]; S.sort = { k, d: -1 }; }
         else if (S.sort.k === k) S.sort.d = -S.sort.d;
         else S.sort = { k, d: -1 };
-        if (S.tab === 'pl') renderPl(false, true); else { renderHead(); renderRows(false); }
+        renderPl(false, true);
         break;
       }
       case 'playall': playFrom(0); break;
@@ -529,7 +522,7 @@
       case 'remove': if (id) St.removeVideo(S.pl, id); break;
       case 'addto': if (v) U.openPop(b, meta(v)); break;
       case 'more': S.limit += 150; renderRows(true); break;
-      case 'rename': S.editing = true; { const hostEl = S.tab === 'pl' ? el.home : el.head; hostEl.querySelector('h2').outerHTML = `<input value="${esc(current().name)}" maxlength="80" data-edit>`; const i = hostEl.querySelector('input'); i.focus(); i.select(); i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') commitRename(i.value); }); i.addEventListener('blur', () => commitRename(i.value)); } break;
+      case 'rename': S.editing = true; { const hostEl = el.home; hostEl.querySelector('h2').outerHTML = `<input value="${esc(current().name)}" maxlength="80" data-edit>`; const i = hostEl.querySelector('input'); i.focus(); i.select(); i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') commitRename(i.value); }); i.addEventListener('blur', () => commitRename(i.value)); } break;
       case 'del': {
         const it = current();
         if (!it) break;
@@ -537,16 +530,16 @@
           clearTimeout(delTimer); S.delArm = null;
           const was = S.tab;
           if (was === 'pl') await St.deletePlaylist(it.id); else await St.removeChannel(it.id);
-          if (was === 'pl') { S.pl = 'all'; renderPl(false, true); }
+          if (was === 'pl') { S.pl = 'all'; renderLeft(false); renderPl(false, true); }
           else {
             const nx = (St.chList(St.data)[0] || {}).id || null;
             S.ch = nx;
-            renderLeft(false); renderRight(true);
+            renderLeft(false); renderPl(false, true);
             if (nx) loadFeed(nx);
           }
         } else {
-          S.delArm = it.id; if (S.tab === 'pl') renderPl(true); else renderHead();
-          clearTimeout(delTimer); delTimer = setTimeout(() => { S.delArm = null; if (S.open) { if (S.tab === 'pl') renderPl(true); else renderHead(); } }, 3000);
+          S.delArm = it.id; renderPl(true);
+          clearTimeout(delTimer); delTimer = setTimeout(() => { S.delArm = null; if (S.open) renderPl(true); }, 3000);
         }
         break;
       }
@@ -572,7 +565,7 @@
     S.editing = false;
     const it = current();
     if (it && val.trim()) await St.renamePlaylist(it.id, val);
-    if (S.tab === 'pl') renderPl(true); else { renderHead(); renderLeft(false); }
+    renderPl(true); renderLeft(false);
   }
 
   async function onChange(e) {

@@ -35,7 +35,8 @@ globalThis.ULIST_CSS = `
 /* ---- panel ---- */
 .scrim{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);opacity:0;transition:opacity .4s var(--ease)}
 .scrim.in{opacity:1}
-.panel{position:fixed;z-index:2147483001;top:64px;left:max(16px,calc(50vw - 560px));width:min(1120px,calc(100vw - 32px));height:min(700px,calc(100vh - 84px));
+
+.panel{position:fixed;z-index:2147483001;top:56px;left:max(12px,calc(50vw - 880px));width:min(1760px,calc(100vw - 24px));height:calc(100vh - 68px);
   background:var(--bg);border:1px solid var(--line);box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden}
 .hd{height:56px;flex:none;display:flex;align-items:center;gap:26px;padding:0 8px 0 20px;border-bottom:1px solid var(--line)}
 .logo{color:var(--red);font:800 25px/1 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.045em}
@@ -48,14 +49,16 @@ globalThis.ULIST_CSS = `
 .ib:active{transform:scale(.92)}
 .hd .ib{margin-left:auto}
 
-.bd{flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr)}
-.bd[data-tab=set],.bd[data-tab=pl]{grid-template-columns:minmax(0,1fr)}
-.bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=pl] .left,.bd[data-tab=pl] .right{display:none}
+.bd{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr)}
+.bd[data-tab=set]{grid-template-columns:minmax(0,1fr)}
+.bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=set] .home{display:none}
 .bd:not([data-tab=set]) .set{display:none}
-.bd:not([data-tab=pl]) .home{display:none}
+.bd .right{display:none}
+.bd:not([data-tab=pl]):not([data-tab=ch]) .home{display:none}
+.home{grid-column:2}
 .home{overflow:auto;padding:0 8px 24px;scrollbar-width:thin;min-height:0}
-.hbar{position:sticky;top:0;z-index:5;padding:16px 8px 0;margin:0 -8px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
-.hh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.hbar{position:sticky;top:0;z-index:5;padding:16px 8px 12px;margin:0 -8px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
+.hh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .hh h2{margin:0;font:800 26px/1.05 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
 .hh .m{color:var(--mute);font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
