@@ -5,8 +5,8 @@ import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.1.7'
-NOTES = 'Larger window with the playlist list on the left and a masonry wall of videos on the right, for playlists and channels'
+VERSION = '1.1.8'
+NOTES = 'Fixed flicker when opening and switching playlists; window is 30% transparent with a transparency slider in Settings'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'ytsync.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
