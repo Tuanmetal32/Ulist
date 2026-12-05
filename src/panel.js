@@ -83,6 +83,12 @@
     el.panel.addEventListener('click', onClick);
     el.panel.addEventListener('submit', onSubmit);
     el.panel.addEventListener('change', onChange);
+    el.panel.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-tp]')) return;
+      const v = +e.target.value;
+      el.set.querySelector('[data-tpv]').textContent = v + '%';
+      U.applyTransparency(v);
+    });
     el.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (S.editing) { S.editing = false; renderPl(true); } else U.closePanel(); } });
     St.on((w) => {
       if (!S.open) return;
@@ -108,13 +114,17 @@
     const list = isPl ? St.plList(d) : St.chList(d);
     const rc = d.recent && d.recent.type === S.tab ? d.recent.id : null;
     const allRow = isPl ? `<button class="li${S.pl === 'all' ? ' on' : ''}" data-act="sel" data-id="all"><span class="n">${t('home_all')} · ${t('home_rand')}</span></button>` : '';
-    el.items.innerHTML = allRow + (list.length ? list.map((x) => {
+    const leftHtml = allRow + (list.length ? list.map((x) => {
       const on = x.id === selected();
       const tag = x.id === rc ? `<span class="tag">${t('recent')}</span>` : '';
       const tail = isPl ? `<span class="c">${St.plCount(d, x.id)}</span>` : '';
       const av = isPl ? '' : `<span class="av">${esc((x.name || '?').trim().charAt(0).toUpperCase())}</span>`;
       return `<button class="li${on ? ' on' : ''}" data-act="sel" data-id="${esc(x.id)}">${av}<span class="n">${esc(x.name)}</span>${tag}${tail}</button>`;
     }).join('') : `<div class="note">${t(isPl ? 'empty_pl' : 'empty_ch')}</div>`) + (isPl ? ytSection() : '');
+    const probe = document.createElement('div');
+    probe.innerHTML = leftHtml;
+    if (probe.innerHTML === el.items.innerHTML) { placeMark(false); return; } /* identical: leave the DOM alone (no flicker) */
+    el.items.innerHTML = leftHtml;
     placeMark(anim);
   }
   /* the signed-in YouTube account's own playlists, below the Ulist ones */
@@ -256,7 +266,7 @@
       <div class="ph" style="padding-top:${(100 / r).toFixed(3)}%"></div>
       <img loading="lazy" decoding="async" alt="" src="${U.thumb(v.id)}">
       ${v.duration ? `<span class="du">${U.fmtDur(v.duration)}</span>` : ''}
-      ${st ? `<span class="rated">${U.ic('star', 14)}${st}</span>` : ''}
+      ${st ? `<span class="rated" data-s="${st}">${U.ic('star', 14)}${st}</span>` : ''}
       ${act}<div class="pick">${pick}</div>
       <div class="gov"><div class="vt">${esc(v.title || v.id)}</div><div class="vc">${meta2}</div></div></div>`;
   }
@@ -279,8 +289,7 @@
       wall._cols[k].appendChild(card);
       wall._hs[k] += parseFloat(card.dataset.r) + 0.04;
       const img = card.querySelector('img');
-      img.onload = () => img.classList.add('ok');
-      if (img.complete) img.classList.add('ok');
+      if (!(img.complete && img.naturalWidth)) { img.classList.add('ld'); img.onload = img.onerror = () => img.classList.remove('ld'); }
     }
     wall._n = end;
     S.limit = end;
@@ -317,20 +326,41 @@
       if (yv && yv.err) m = yv.err === 'login_required' ? t('yt_login') : t('yt_fail') + ': ' + esc(yv.err);
       body = `<div class="note">${m}</div>`;
     }
+    const hbarHtml = `<div class="hh"><h2>${esc(it.name)}</h2><span class="m">${loading ? t('loading') : all.length + ' ' + t('videos')}</span><span class="sp"></span>
+        <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button><div class="seg">${segHtml()}<i class="pill"></i></div>${tail}</div>`;
+    let hbar = el.home.querySelector('.hbar'), box = el.home.querySelector('.wallbox');
+    if (!hbar || !box) { el.home.innerHTML = '<div class="hbar"></div><div class="wallbox"></div>'; hbar = el.home.querySelector('.hbar'); box = el.home.querySelector('.wallbox'); el.home._sig = ''; }
+    if (hbar._h !== hbarHtml) {
+      hbar.innerHTML = hbarHtml; hbar._h = hbarHtml;
+      U.slide(hbar.querySelector('.pill'), hbar.querySelector('.seg'), 'button.on', false);
+    }
+    const sig = [S.tab, it.id, S.sort.k, S.sort.d, loading ? 1 : 0, all.map((v) => v.id).join(',')].join('|');
+    if (keep && el.home._sig === sig && box.querySelector('.wall')) { patchCards(all); return; } /* same videos, same order: only refresh stars in place */
+    el.home._sig = sig;
     const top = el.home.scrollTop;
     const keepN = keep ? Math.max(36, S.limit) : 36;
-    el.home.innerHTML = `<div class="hbar"><div class="hh"><h2>${esc(it.name)}</h2><span class="m">${loading ? t('loading') : all.length + ' ' + t('videos')}</span><span class="sp"></span>
-        <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button><div class="seg">${segHtml()}<i class="pill"></i></div>${tail}</div></div>${body}`;
-    U.slide(el.home.querySelector('.pill'), el.home.querySelector('.seg'), 'button.on', false);
     if (wallObs) { wallObs.disconnect(); wallObs = null; }
-    if (!all.length) return;
-    const wall = el.home.querySelector('.wall');
-    wallBuild(all);
-    if (keepN > 36) wallMore(wall, keepN - 36);
-    wallObs = new IntersectionObserver((es) => { if (es[0].isIntersecting && wall._n < wall._list.length) wallMore(wall); }, { root: el.home, rootMargin: '900px 0px' });
-    wallObs.observe(el.home.querySelector('.sent'));
-    if (anim && !U.reduce()) [...wall.querySelectorAll('.gc')].slice(0, 24).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 18, easing: U.EASE, fill: 'backwards' }));
+    box.innerHTML = body;
+    if (!keep) el.home.scrollTop = 0;
+    if (all.length) {
+      const wall = box.querySelector('.wall');
+      wallBuild(all);
+      if (keepN > 36) wallMore(wall, keepN - 36);
+      wallObs = new IntersectionObserver((es) => { if (es[0].isIntersecting && wall._n < wall._list.length) wallMore(wall); }, { root: el.home, rootMargin: '900px 0px' });
+      wallObs.observe(box.querySelector('.sent'));
+    }
+    if (anim && !U.reduce()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
     if (keep) el.home.scrollTop = top;
+  }
+  function patchCards(all) {
+    const m = new Map(all.map((v) => [v.id, v]));
+    el.home.querySelectorAll('.gc').forEach((c) => {
+      const v = m.get(c.dataset.id), st = (v && v.stars) || 0;
+      c.querySelectorAll('.pick button').forEach((b) => b.classList.toggle('on', st >= +b.dataset.n));
+      let r = c.querySelector('.rated');
+      if (st) { if (!r) { r = document.createElement('span'); r.className = 'rated'; c.querySelector('.act').before(r); } if (r.dataset.s !== String(st)) { r.dataset.s = st; r.innerHTML = U.ic('star', 14) + st; } }
+      else if (r) r.remove();
+    });
   }
   addEventListener('resize', () => {
     if (!S.open || !wallTab() || !el.home) return;
@@ -344,7 +374,13 @@
       S.next.slice(0, 30).forEach((id) => { const im = new Image(); im.decoding = 'async'; im.src = U.thumb(id); });
     } catch (e) { /* cosmetic */ }
   };
-  U.panelRefresh = () => { if (S.open && S.tab === 'pl') { renderLeft(false); renderPl(true); } };
+  /* background sync finished something: update the sidebar; only redraw the wall if it is empty or shows a single playlist,
+     never re-order the "All" wall under the user's eyes */
+  U.panelRefresh = () => {
+    if (!S.open || S.tab !== 'pl') return;
+    renderLeft(false);
+    if (!(S.pl === 'all' && S.view.length)) renderPl(true);
+  };
   function selectPl(id) {
     S.pl = id; S.editing = false; S.delArm = null;
     S.sort = { k: 'shuf', d: -1 };
@@ -370,7 +406,13 @@
     const emsg = { login_required: 'relogin', no_client: 'no_client', access_denied: 'access_denied' }[y.error];
     const err = y.error ? `<div class="stat bad" style="margin-top:12px"><i></i>${emsg ? t(emsg) : t('err') + ': ' + esc(y.error)}</div>` : '';
     const u = S.upd || {};
+    const tp = St.settings.transparency == null ? 30 : St.settings.transparency;
     el.set.innerHTML = `
+      <section>
+        <h3>${t('ui_h')}</h3>
+        <label for="tp" style="display:flex;justify-content:space-between;max-width:360px;margin:0 0 8px;color:var(--ink)!important;font-size:13px!important">${t('transp')}<b data-tpv>${tp}%</b></label>
+        <input id="tp" data-tp type="range" min="0" max="60" step="5" value="${tp}" style="width:360px;max-width:100%;accent-color:var(--red)">
+      </section>
       <section>
         <h3>${t('lang')}</h3>
         <div class="seg"><button class="${lang === 'vi' ? 'on' : ''}" data-act="lang" data-l="vi">Tiếng Việt</button><button class="${lang === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button><i class="pill"></i></div>
@@ -569,6 +611,7 @@
   }
 
   async function onChange(e) {
+    if (e.target.matches('[data-tp]')) { await St.setSettings({ transparency: +e.target.value }); return; }
     if (e.target.matches('[data-file]') && e.target.files[0]) {
       try {
         const obj = JSON.parse(await e.target.files[0].text());

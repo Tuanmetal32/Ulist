@@ -194,7 +194,7 @@
 
   St.on((w) => {
     if (w === 'data') refreshActions();
-    if (w === 'settings') paintActions();
+    if (w === 'settings') { paintActions(); U.applyTransparency(); }
     if (w === 'update') paintUpd();
   });
 

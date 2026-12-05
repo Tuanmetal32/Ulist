@@ -59,6 +59,13 @@
     return { host, root, wrap };
   };
 
+  /* transparency of the Ulist window, 0-60 percent (default 30): lets the YouTube page show through */
+  U.applyTransparency = (tp) => {
+    if (tp == null) tp = g.UStore && g.UStore.settings.transparency;
+    if (tp == null) tp = 30;
+    if (U.rootEl) U.rootEl.style.setProperty('--pct', (100 - tp) + '%');
+  };
+
   U.init = () => {
     const host = document.createElement('div');
     host.id = 'ulist-host';
@@ -69,6 +76,7 @@
     U.rootEl = root.querySelector('.u');
     U.themed(U.rootEl);
     document.documentElement.appendChild(host);
+    U.applyTransparency();
     new MutationObserver(() => themed.forEach((el) => el.setAttribute('data-theme', theme()))).observe(document.documentElement, { attributes: true, attributeFilter: ['dark'] });
   };
 
