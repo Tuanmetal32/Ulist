@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Ulist for Chrome/Edge (dist/chrome) and Firefox (dist/firefox) + zips. No dependencies."""
+"""Build Ulist for Chrome (dist/chrome + zip). No dependencies."""
 import base64, hashlib, json, os, shutil, struct, subprocess, sys, zipfile, zlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -8,7 +8,6 @@ DIST = os.path.join(ROOT, 'dist')
 VERSION = '1.0.0'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
-BG_JS = ['config.js', 'api.js', 'store.js', 'lyrics.js', 'drive.js', 'background.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
          'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*']
 
@@ -54,45 +53,39 @@ def png(size):
     return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
 
 
-def manifest(target):
+def manifest():
     m = {
         'manifest_version': 3,
         'name': 'Ulist',
         'version': VERSION,
         'description': 'Playlists, channels, lyrics and Google Drive sync inside YouTube.',
+        'key': key_b64(),
+        'minimum_chrome_version': '116',  # Document Picture-in-Picture for the floating lyric window
         'icons': {str(s): f'icons/{s}.png' for s in (16, 32, 48, 128)},
         'permissions': ['storage', 'unlimitedStorage', 'identity', 'alarms'],
         'host_permissions': HOSTS,
+        'background': {'service_worker': 'background.js'},
         'content_scripts': [{'matches': ['https://www.youtube.com/*'], 'js': CONTENT_JS, 'run_at': 'document_idle'}],
         'web_accessible_resources': [{'resources': ['page.js'], 'matches': ['https://www.youtube.com/*']}],
     }
-    if target == 'chrome':
-        m['key'] = key_b64()
-        m['minimum_chrome_version'] = '110'
-        m['background'] = {'service_worker': 'background.js'}
-        cid = chrome_client_id()
-        if cid:  # sign in with the Google account already in Chrome
-            m['oauth2'] = {'client_id': cid, 'scopes': ['https://www.googleapis.com/auth/drive.file']}
-    else:
-        m['background'] = {'scripts': BG_JS}
-        m['browser_specific_settings'] = {'gecko': {
-            'id': 'ulist@tuanmetal32.github.io', 'strict_min_version': '128.0',
-            'data_collection_permissions': {'required': ['none'], 'optional': ['websiteContent']}}}
+    cid = chrome_client_id()
+    if cid:  # sign in with the Google account already in Chrome
+        m['oauth2'] = {'client_id': cid, 'scopes': ['https://www.googleapis.com/auth/drive.file']}
     return m
 
 
-def build(target):
-    out = os.path.join(DIST, target)
+def build():
+    out = os.path.join(DIST, 'chrome')
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, 'icons'))
     for f in os.listdir(SRC):
         p = os.path.join(SRC, f)
-        if os.path.isfile(p):
+        if os.path.isfile(p) and f != 'config.js':  # build-time only
             shutil.copy(p, out)
     for s in (16, 32, 48, 128):
         open(os.path.join(out, 'icons', f'{s}.png'), 'wb').write(png(s))
-    json.dump(manifest(target), open(os.path.join(out, 'manifest.json'), 'w'), indent=2, ensure_ascii=False)
-    zp = os.path.join(DIST, f'ulist-{target}-{VERSION}.zip')
+    json.dump(manifest(), open(os.path.join(out, 'manifest.json'), 'w'), indent=2, ensure_ascii=False)
+    zp = os.path.join(DIST, f'ulist-chrome-{VERSION}.zip')
     with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
         for d, _, files in os.walk(out):
             for f in files:
@@ -103,7 +96,7 @@ def build(target):
 
 if __name__ == '__main__':
     os.makedirs(DIST, exist_ok=True)
-    for t in ('chrome', 'firefox'):
-        print('built', build(t))
-    print('Chrome/Edge extension ID:', ext_id(key_b64()))
-    print('OAuth redirect (Chrome/Edge): https://%s.chromiumapp.org/' % ext_id(key_b64()))
+    shutil.rmtree(os.path.join(DIST, 'firefox'), ignore_errors=True)
+    print('built', build())
+    print('Chrome extension ID:', ext_id(key_b64()))
+    print('oauth2 client:', chrome_client_id() or '(not set: fill chromeClientId in src/config.js)')

@@ -1,4 +1,4 @@
-/* Ulist - data store + deterministic merge (used by content, background, float) */
+/* Ulist - data store + deterministic merge (used by content and background) */
 (function (g) {
   const api = g.UAPI;
   const KEY = 'ulist-data';

@@ -1,7 +1,7 @@
-/* Ulist - lyric dock (in page) + float window (Document PiP, popup fallback) */
+/* Ulist - lyric dock (in page) + floating window (Document Picture-in-Picture) */
 (function (g) {
   const U = g.U, esc = U.esc, t = (k) => U.t(k);
-  const L = (U.L = { data: null, meta: null, dock: null, view: null, pip: null, popup: false, size: 20, from: null });
+  const L = (U.L = { data: null, meta: null, dock: null, view: null, pip: null, size: 20, from: null });
   const theme = () => (document.documentElement.hasAttribute('dark') ? 'dark' : 'light');
 
   const seek = (s) => { const v = U.videoEl(); if (v) v.currentTime = s; };
@@ -53,7 +53,6 @@
     L.size = Math.max(12, Math.min(40, n));
     if (L.view) L.view.size(L.size);
     if (L.pip) L.pip.view.size(L.size);
-    broadcast('state');
   }
   function paintDock() {
     if (!L.dock) return;
@@ -85,25 +84,14 @@
     paintDock();
     if (!data) { U.closeDock(); }
     if (U.onLyrics) U.onLyrics(!!data);
-    broadcast('state');
   };
   U.setLyricMeta = (meta) => { L.meta = meta; paintDock(); if (L.pip) L.pip.paint(); };
 
-  /* ---------- float ---------- */
-  function broadcast(kind) {
-    if (!L.popup) return;
-    U.send({ ulyr: kind, data: L.data, title: title(), sub: subtitle(), theme: theme(), size: L.size, t: (U.videoEl() || {}).currentTime || 0 });
-  }
-
+  /* ---------- float: always on top, independent of the browser window ---------- */
   async function openFloat() {
     if (L.pip) { try { L.pip.win.focus(); } catch (e) { /* noop */ } return; }
-    if (g.documentPictureInPicture) {
-      try { await openPip(); U.closeDock(); return; } catch (e) { /* fall through to popup */ }
-    }
-    L.popup = true;
-    await U.send({ u: 'float' });
-    setTimeout(() => broadcast('state'), 700);
-    U.closeDock();
+    if (!g.documentPictureInPicture) return;
+    try { await openPip(); U.closeDock(); } catch (e) { /* blocked */ }
   }
   U.openFloat = openFloat;
 
@@ -136,18 +124,11 @@
   }
 
   /* ---------- tick ---------- */
-  let n = 0;
   setInterval(() => {
     const v = U.videoEl();
     if (!v) return;
     const tm = v.currentTime;
     if (L.view && U.dockOpen()) L.view.tick(tm);
     if (L.pip) L.pip.view.tick(tm);
-    if (L.popup) { broadcast('tick'); if (++n % 12 === 0) broadcast('state'); }
   }, 250);
-
-  /* seek requests coming from the popup float window */
-  try {
-    g.UAPI.runtime.onMessage.addListener((m) => { if (m && m.ulyr === 'seek') seek(m.t); });
-  } catch (e) { /* noop */ }
 })(globalThis);

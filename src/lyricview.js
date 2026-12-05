@@ -1,4 +1,4 @@
-/* Ulist - lyric renderer usable in any document (shadow root, PiP window, popup) */
+/* Ulist - lyric renderer usable in any document (shadow root, PiP window) */
 (function (g) {
   g.ULyricView = function (doc, opts) {
     opts = opts || {};

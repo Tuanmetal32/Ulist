@@ -1,6 +1,6 @@
-/* Ulist - cross-browser API shim + i18n */
+/* Ulist - Chrome API shim + i18n */
 (function (g) {
-  const api = g.browser && g.browser.runtime && g.browser.runtime.id ? g.browser : g.chrome;
+  const api = g.chrome;
   g.UAPI = api;
   const U = (g.U = g.U || {});
 

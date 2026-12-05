@@ -1,5 +1,5 @@
 /* Ulist - background (service worker on Chrome/Edge, event page on Firefox) */
-if (typeof importScripts === 'function') importScripts('config.js', 'api.js', 'store.js', 'lyrics.js', 'drive.js');
+if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'lyrics.js', 'drive.js');
 
 (function (g) {
   const api = g.UAPI, St = g.UStore;
@@ -53,12 +53,10 @@ if (typeof importScripts === 'function') importScripts('config.js', 'api.js', 's
       case 'lyrics': return (await g.ULyrics.get(m)) || {};
       case 'feed': return { entries: (await feed(m.id)).entries };
       case 'resolve': return resolve(m.q);
-      case 'float': await api.windows.create({ url: api.runtime.getURL('float.html'), type: 'popup', width: 400, height: 560 }); return {};
       case 'drive': {
         const D = g.UDrive;
         switch (m.op) {
           case 'status': return D.status();
-          case 'client': return D.client(m.clientId);
           case 'connect': return D.connect();
           case 'disconnect': return D.disconnect();
           case 'auto': return D.auto(m.value);

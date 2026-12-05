@@ -1,4 +1,4 @@
-/* Ulist - styles shared by every shadow root / float window */
+/* Ulist - styles shared by every shadow root and the PiP window */
 globalThis.ULIST_CSS = `
 .u{--bg:#fff;--bg2:#f4f4f4;--bg3:#e9e9e9;--line:#dedede;--ink:#0f0f0f;--mute:#656565;--red:#e60023;--red2:#bf001c;--hv:rgba(0,0,0,.06);--sh:0 24px 64px rgba(0,0,0,.28);
   --ease:cubic-bezier(.2,.8,.2,1);

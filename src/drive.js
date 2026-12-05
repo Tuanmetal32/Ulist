@@ -4,59 +4,30 @@
   const KEY = 'ulist-sync';
   const FILE = 'ulist-data.json';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file'; /* non-sensitive: only files Ulist creates */
-  const DEFAULT_ID = () => (g.ULIST_CONFIG && g.ULIST_CONFIG.clientId) || '';
-  const effId = (c) => c.clientId || DEFAULT_ID();
   let running = null;
 
   const cfg = async () => Object.assign(
-    { clientId: '', token: '', exp: 0, folderId: 'root', folderName: '', auto: true, lastSync: 0, error: '', state: 'idle', connected: false },
+    { folderId: 'root', folderName: '', auto: true, lastSync: 0, error: '', state: 'idle', connected: false },
     (await api.storage.local.get(KEY))[KEY]);
   const save = async (p) => { const c = await cfg(); await api.storage.local.set({ [KEY]: Object.assign(c, p) }); };
 
-  /* Chrome: the browser's own Google account (identity.getAuthToken, needs manifest oauth2). */
-  const canChrome = () => {
-    try { const m = api.runtime.getManifest(); return !!(api.identity.getAuthToken && m.oauth2 && m.oauth2.client_id); } catch (e) { return false; }
+  /* Chrome's own Google account (identity.getAuthToken, needs manifest oauth2) */
+  const configured = () => {
+    try { const m = api.runtime.getManifest(); return !!(m.oauth2 && m.oauth2.client_id); } catch (e) { return false; }
   };
-  async function chromeToken(interactive) {
+  async function token(interactive) {
+    if (!configured()) throw new Error('no_client');
     const r = await api.identity.getAuthToken({ interactive: !!interactive, scopes: [SCOPE] });
     const tk = typeof r === 'string' ? r : r && r.token;
     if (!tk) throw new Error('no token');
     return tk;
-  }
-  const cancelled = (e) => /did not approve|cancel|closed|denied/i.test(String((e && e.message) || e));
-
-  async function token(interactive) {
-    const c = await cfg();
-    if (c.mode === 'chrome' || (interactive && canChrome())) {
-      try {
-        const tk = await chromeToken(interactive);
-        if (c.mode !== 'chrome') await save({ mode: 'chrome', connected: true, error: '' });
-        return tk;
-      } catch (e) {
-        if (c.mode === 'chrome' || cancelled(e)) throw e;
-        /* browser has no usable Google account (Edge, Chromium...): use the web sign-in window below */
-      }
-    }
-    if (c.token && c.exp > Date.now() + 60000) return c.token;
-    if (!effId(c)) throw new Error('no_client');
-    const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: effId(c), response_type: 'token', redirect_uri: api.identity.getRedirectURL(),
-      scope: SCOPE, prompt: interactive ? 'select_account' : 'none', include_granted_scopes: 'true',
-    });
-    const res = await api.identity.launchWebAuthFlow({ url, interactive: !!interactive });
-    const h = new URLSearchParams(String(res).split('#')[1] || '');
-    if (!h.get('access_token')) throw new Error(h.get('error') || 'OAuth failed');
-    await save({ token: h.get('access_token'), exp: Date.now() + (+h.get('expires_in') || 3600) * 1000, connected: true, mode: 'web', error: '' });
-    return h.get('access_token');
   }
 
   async function gf(url, opts, retry) {
     const tk = await token(false);
     const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + tk }, opts && opts.headers) }));
     if (r.status === 401 && !retry) {
-      const c = await cfg();
-      if (c.mode === 'chrome') { try { await api.identity.removeCachedAuthToken({ token: tk }); } catch (e) { /* noop */ } }
-      else await save({ token: '', exp: 0 });
+      try { await api.identity.removeCachedAuthToken({ token: tk }); } catch (e) { /* noop */ }
       return gf(url, opts, true);
     }
     if (!r.ok) throw new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 160));
@@ -129,9 +100,8 @@
     syncNow,
     async status() {
       const c = await cfg();
-      return { clientId: c.clientId, hasDefault: !!DEFAULT_ID() || canChrome(), mode: c.mode || '', connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle', redirect: api.identity.getRedirectURL() };
+      return { hasDefault: configured(), connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle' };
     },
-    async client(clientId) { const c = await cfg(); await save({ clientId, token: c.clientId === clientId ? c.token : '', exp: c.clientId === clientId ? c.exp : 0, connected: c.clientId === clientId ? c.connected : false }); return {}; },
     async connect() {
       await token(true);
       await save({ connected: true });
@@ -144,9 +114,8 @@
       return {};
     },
     async disconnect() {
-      const c = await cfg();
-      if (c.mode === 'chrome') { try { const tk = await chromeToken(false); await api.identity.removeCachedAuthToken({ token: tk }); } catch (e) { /* noop */ } }
-      await save({ token: '', exp: 0, connected: false, mode: '', error: '' });
+      try { await api.identity.removeCachedAuthToken({ token: await token(false) }); } catch (e) { /* noop */ }
+      await save({ connected: false, error: '' });
       return {};
     },
     async auto(v) { await save({ auto: !!v }); return {}; },
