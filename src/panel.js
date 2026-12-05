@@ -205,7 +205,7 @@
   function renderSet() {
     const y = S.sync || {};
     const lang = U.lang;
-    const stat = y.state === 'syncing' ? ['', t('syncing')] : y.connected ? ['ok', t('connected')] : ['', t('not_connected')];
+    const stat = y.state === 'syncing' ? ['', t('syncing')] : y.connected ? ['ok', t('connected') + (y.account ? ' · ' + esc(y.account) : '')] : ['', t('not_connected')];
     const emsg = { login_required: 'relogin', no_client: 'no_client', access_denied: 'access_denied' }[y.error];
     const err = y.error ? `<div class="stat bad" style="margin-top:12px"><i></i>${emsg ? t(emsg) : t('err') + ': ' + esc(y.error)}</div>` : '';
     const u = S.upd || {};

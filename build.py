@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build Ulist for Chrome (dist/chrome + zip). No dependencies."""
-import base64, hashlib, json, os, shutil, subprocess, sys, zipfile
+import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
@@ -10,7 +10,7 @@ NOTES = 'Red Ulist wordmark icon; one-command releases'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
-         'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*', 'https://raw.githubusercontent.com/*']
+         'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*', 'https://raw.githubusercontent.com/*', 'https://oauth2.googleapis.com/*']
 
 
 def key_b64():
@@ -21,12 +21,6 @@ def key_b64():
         der = subprocess.check_output(['openssl', 'rsa', '-pubout', '-outform', 'DER'], input=pem, stderr=subprocess.DEVNULL)
         open(p, 'w').write(base64.b64encode(der).decode())
     return open(p).read().strip()
-
-
-def chrome_client_id():
-    import re
-    m = re.search(r"chromeClientId:\s*'([^']*)'", open(os.path.join(SRC, 'config.js')).read())
-    return m.group(1) if m else ''
 
 
 def ext_id(b64):
@@ -50,9 +44,6 @@ def manifest():
         'content_scripts': [{'matches': ['https://www.youtube.com/*'], 'js': CONTENT_JS, 'run_at': 'document_idle'}],
         'web_accessible_resources': [{'resources': ['page.js'], 'matches': ['https://www.youtube.com/*']}],
     }
-    cid = chrome_client_id()
-    if cid:  # sign in with the Google account already in Chrome
-        m['oauth2'] = {'client_id': cid, 'scopes': ['https://www.googleapis.com/auth/drive.file']}
     return m
 
 
@@ -93,4 +84,5 @@ if __name__ == '__main__':
         publish(zp)
         print('wrote update.json + releases/' + os.path.basename(zp))
     print('Chrome extension ID:', ext_id(key_b64()))
-    print('oauth2 client:', chrome_client_id() or '(not set: optional, see src/config.js)')
+    cfg = open(os.path.join(SRC, 'config.js')).read()
+    print('google client:', 'set' if re.search(r"googleClientId: '[^']+'", cfg) else 'NOT SET (Drive sign-in disabled, see docs/GOOGLE_SETUP.md)')

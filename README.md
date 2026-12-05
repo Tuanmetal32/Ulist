@@ -26,14 +26,11 @@ This creates `dist/chrome` (load it as above) and `dist/ulist-chrome-<version>.z
 
 ## Google Drive sync
 
-Users press **Connect** in Settings. No Google Cloud steps on their side.
-
-- With a Chrome Extension client configured, Chrome signs in with the Google account already in the browser.
-- Otherwise (or when Chrome has no usable account), the normal Google sign-in window opens.
+Users press **Connect** in Settings and sign in with Google in the normal window. No Google Cloud steps on their side, and no repeated sign-ins: Ulist keeps a refresh token and renews access silently (the same model as Floccus).
 
 Ulist creates a folder called `Ulist` in the user's Drive (they can pick or create another one), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it only sees files and folders it created itself.
 
-**Developer setup (once):** register a client ID and paste it into `src/config.js`. Step-by-step, including the exact redirect URI and troubleshooting: [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
+**Developer setup (once):** register an OAuth Web client and paste its ID and secret into `src/config.js`. Step-by-step with the exact redirect URI and troubleshooting: [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md). Until that is done, Connect shows that the build is not configured.
 
 ## Updates
 

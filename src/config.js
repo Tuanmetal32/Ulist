@@ -1,12 +1,8 @@
-/* Ulist - build-time config (client IDs are public identifiers, not secrets).
-   Fill in once as the developer; end users never see this. See docs/GOOGLE_SETUP.md.
-
-   webClientId    - OAuth client of type "Web application". Enough on its own: works in Chrome and Chromium-based browsers.
-   chromeClientId - OPTIONAL client of type "Chrome Extension" (Item ID acadilnolhmgajolljlcchcnnodofcmc).
-                    Lets Chrome use the Google account already signed in to the browser, without a sign-in window.
-                    build.py writes it into the manifest's oauth2 field. */
+/* Ulist - build-time config. Fill in ONCE as the developer; end users never see this (same model as Floccus).
+   Google Cloud: OAuth client of type "Web application" with the redirect URI from docs/GOOGLE_SETUP.md.
+   Google treats the client secret of an installed app as non-confidential, so it ships inside the extension. */
 globalThis.ULIST_CONFIG = {
-  webClientId: '',
-  chromeClientId: '',
+  googleClientId: '',
+  googleClientSecret: '',
   updateRepo: 'Tuanmetal32/Ulist',
 };

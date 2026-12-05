@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>drive test</title></head><body>
+<script>
+const mem={}; const log=[]; let revoked=false, tokenN=0;
+window.chrome={runtime:{id:'x',getManifest:()=>({version:'1'})},
+ storage:{local:{get:async k=>({[k]:mem[k]}),set:async o=>Object.assign(mem,JSON.parse(JSON.stringify(o))) },onChanged:{addListener(){}}},
+ identity:{getRedirectURL:()=>'https://acad.chromiumapp.org/',
+  launchWebAuthFlow:async({url})=>{ const u=new URL(url); log.push({auth:Object.fromEntries(u.searchParams)}); return 'https://acad.chromiumapp.org/?code=CODE123&state='+u.searchParams.get('state'); }}};
+globalThis.ULIST_CONFIG={googleClientId:'cid.apps.googleusercontent.com',googleClientSecret:'sec'};
+const files={}; // fake drive
+window.fetch=async(url,opt={})=>{ url=String(url); const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s});
+ if(url.startsWith('https://oauth2.googleapis.com/token')){ const b=new URLSearchParams(opt.body); log.push({token:Object.fromEntries(b)});
+   if(b.get('grant_type')==='refresh_token'&&revoked) return J({error:'invalid_grant'},400);
+   return J({access_token:'AT'+(++tokenN),expires_in:3600,...(b.get('grant_type')==='authorization_code'?{refresh_token:'RT1'}:{})}); }
+ if(url.startsWith('https://oauth2.googleapis.com/revoke')){ log.push({revoke:url}); return J({}); }
+ if(opt.headers&&!/Bearer AT\d+/.test(opt.headers.Authorization||'')) return J({},401);
+ if(url.includes('/about')) return J({user:{emailAddress:'me@example.com'}});
+ if(url.includes('/drive/v3/files/')&&url.includes('fields=id,trashed')) return J({id:'F1',trashed:false});
+ if(url.includes('uploadType')) { files.data=opt.body; return J({id:'D1'}); }
+ if(url.includes('mimeType')&&opt.method==='POST') return J({id:'F1',name:'Ulist'});
+ if(opt.method==='POST'&&url.includes('/files?fields')) return J({id:'F1',name:'Ulist'});
+ if(url.includes('/drive/v3/files?')) return J({files:[]});
+ return J({});};
+</script>
+<script src="../src/api.js"></script><script src="../src/store.js"></script><script src="../src/drive.js"></script>
+</body></html>
