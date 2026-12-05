@@ -8,7 +8,7 @@ DIST = os.path.join(ROOT, 'dist')
 VERSION = '1.1.5'
 NOTES = 'Playlists tab now lists your YouTube account playlists (incl. Liked videos and Watch later); read-only, playable, shuffle/sort/star'
 
-CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
+CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'ytsync.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
          'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*', 'https://raw.githubusercontent.com/*', 'https://oauth2.googleapis.com/*']
 

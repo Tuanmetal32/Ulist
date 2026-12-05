@@ -4,8 +4,8 @@ A Chrome extension for YouTube (Manifest V3). The logo is the word **Ulist** in 
 
 - The **Ulist** button sits to the right of the YouTube logo and opens a management window floating over the page.
 - **Playlists**: the list on the left, the most recently played playlist on the right. Videos are shuffled by default; sort by date (old/new), YouTube view count, or your own 3-level star rating.
-- **Home** opens by default: a masonry wall of random videos from all your playlists (thumbnails only; details and stars on hover, endless scroll, filter by playlist, reshuffle, play the whole mix).
-- Your **YouTube account's own playlists** (including Liked videos and Watch later) are listed under the Ulist ones. They are read-only: play, shuffle, sort, star them or add their videos to a Ulist playlist. Ulist reads them from the YouTube page with your existing YouTube sign-in; nothing leaves your browser.
+- **Playlists** is the home page. It opens as a masonry wall of random videos from all your playlists (Ulist and your YouTube account), thumbnails only, with details and stars on hover and endless scroll. Chips on top filter by playlist, sort by shuffle / date / views / stars, and play the whole mix. Your YouTube account playlists (including Liked videos and Watch later) are read-only: play, shuffle, sort, star them or add their videos to a Ulist playlist.
+- **Always ready:** while you are on YouTube, Ulist refreshes your account playlists in the background (only the ones that changed), keeps them cached, and pre-loads the next random order and its first thumbnails, so the page opens instantly and updates itself while open. It reads them from the YouTube page with your existing sign-in; nothing leaves your browser.
 - **Channels**: add by URL, `@handle` or channel ID; a channel's latest videos are shown like a playlist.
 - Opening a video hides the window and plays normally; the selected list keeps playing in order.
 - The **+Ulist** button, to the left of Like: add or remove the video from playlists, rate it with stars, add its channel.

@@ -49,21 +49,35 @@ globalThis.ULIST_CSS = `
 .hd .ib{margin-left:auto}
 
 .bd{flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr)}
-.bd[data-tab=set],.bd[data-tab=home]{grid-template-columns:minmax(0,1fr)}
-.bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=home] .left,.bd[data-tab=home] .right{display:none}
+.bd[data-tab=set],.bd[data-tab=pl]{grid-template-columns:minmax(0,1fr)}
+.bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=pl] .left,.bd[data-tab=pl] .right{display:none}
 .bd:not([data-tab=set]) .set{display:none}
-.bd:not([data-tab=home]) .home{display:none}
+.bd:not([data-tab=pl]) .home{display:none}
 .home{overflow:auto;padding:0 8px 24px;scrollbar-width:thin;min-height:0}
 .hbar{position:sticky;top:0;z-index:5;padding:16px 8px 0;margin:0 -8px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .hh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .hh h2{margin:0;font:800 26px/1.05 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
 .hh .m{color:var(--mute);font-variant-numeric:tabular-nums}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
+.chips{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:30px;padding:0 14px;border:1px solid var(--line);color:var(--mute);font-weight:500;white-space:nowrap;transition:background .25s var(--ease),color .25s,border-color .25s,transform .12s}
 .chip:hover{color:var(--ink);border-color:var(--mute)}
 .chip:active{transform:scale(.96)}
+.chip{position:relative}
+.chip .n{margin-left:6px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.on .n{color:inherit;opacity:.65}
+.chip .dot{position:absolute;top:3px;right:3px;width:5px;height:5px;background:var(--red)}
+.chlabel{flex:none;margin-right:2px;color:var(--mute);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.chnote{flex:none;color:var(--mute)}
+.lnk{flex:none;color:var(--mute);text-decoration:underline;font-size:12px}
+.lnk:hover{color:var(--ink)}
+.addpl{display:flex;flex:none;margin-left:4px}
+.addpl input{width:150px;height:30px;padding:0 10px;background:var(--bg);border:1px solid var(--line);border-right:0;outline:0;transition:border-color .2s}
+.addpl input:focus{border-color:var(--ink)}
+.addpl button{width:30px;height:30px;display:grid;place-items:center;background:var(--ink);color:var(--bg);transition:background .2s,transform .12s}
+.addpl button:hover{background:var(--red);color:#fff}
+.addpl button:active{transform:scale(.92)}
 .wall{display:flex;gap:8px;align-items:flex-start;padding-top:8px}
 .wc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px}
 .gc{position:relative;overflow:hidden;background:var(--bg3);border-radius:2px;cursor:pointer;outline:2px solid transparent;outline-offset:-2px;transition:outline-color .15s}
@@ -81,6 +95,10 @@ globalThis.ULIST_CSS = `
 .gc .pick button:hover{transform:scale(1.15)}
 .gc .pick button.on{color:#ff4d63}
 .gc .pick button.on svg{fill:currentColor}
+.gc .act{position:absolute;top:6px;left:6px;width:28px;height:28px;display:grid;place-items:center;background:rgba(0,0,0,.62);color:#fff;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .3s var(--ease),background .2s}
+.gc .act:hover{background:var(--red)}
+.gc:hover .act{opacity:1;transform:none}
+@media (hover:none){.gc .act{opacity:1;transform:none}}
 .gc .gov{position:absolute;inset:auto 0 0 0;padding:34px 10px 9px;background:linear-gradient(transparent,rgba(0,0,0,.88));color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .35s var(--ease);pointer-events:none}
 .gc .gov .vt{color:#fff;font-size:13.5px;cursor:default}
 .gc .gov .vc{color:rgba(255,255,255,.78);font-size:12px;margin-top:2px}

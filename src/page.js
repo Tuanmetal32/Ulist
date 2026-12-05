@@ -111,6 +111,7 @@
       const t = contToken(j);
       if (!t) break;
       body = { continuation: t };
+      await new Promise((r) => setTimeout(r, 150));
     }
     const seen = new Set(), list = [];
     out.forEach((p) => { if (p.id && !seen.has(p.id)) { seen.add(p.id); list.push(p); } });
@@ -126,6 +127,7 @@
       const t = contToken(j);
       if (!t) break;
       body = { continuation: t };
+      await new Promise((r) => setTimeout(r, 150));
     }
     const seen = new Set();
     return out.filter((v) => (seen.has(v.id) ? false : seen.add(v.id))).map((v, i) => Object.assign(v, { ts: i }));

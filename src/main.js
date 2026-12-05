@@ -7,6 +7,7 @@
 
   await St.init();
   U.init();
+  U.ytBoot();
 
   /* page bridge */
   try {

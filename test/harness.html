@@ -53,6 +53,7 @@ history.replaceState(null,'','/test/harness.html?v=dQw4w9WgXcQ'); // pathname di
 U.vid = () => 'dQw4w9WgXcQ';
 </script>
 <script src="../src/panel.js"></script>
+<script src="../src/ytsync.js"></script>
 <script src="../src/popover.js"></script>
 <script src="../src/lyricui.js"></script>
 <script>
@@ -60,6 +61,15 @@ U.vid = () => 'dQw4w9WgXcQ';
 document.addEventListener('DOMContentLoaded',()=>{});
 </script>
 <script src="../src/main.js"></script>
+<script>
+// fake YouTube account data for the test (replaces the page-world bridge call)
+window.__ytdb={playlists:[{id:'PLaaa',name:'Nhạc Trịnh',count:3},{id:'PLbbb',name:'Học tiếng Anh',count:2},{id:'LL',name:'',sys:'liked',count:0}],
+ videos:{PLaaa:['a1','a2','a3'],PLbbb:['b1','b2'],LL:['l1']}};
+window.__ytcalls=[];
+U.yt=async(op,id)=>{ __ytcalls.push(op+(id?':'+id:'')); await new Promise(r=>setTimeout(r,120));
+  if(op==='playlists') return {data:JSON.parse(JSON.stringify(__ytdb.playlists))};
+  return {data:(__ytdb.videos[id]||[]).map((v,i)=>({id:'yt'+v.padEnd(9,'x'),title:'YT '+v,channel:'K'+i,channelId:'UC'+i,duration:200+i,views:1000*(i+1),ts:i}))}; };
+</script>
 <script>
 window.addEventListener('error',e=>console.log('ERR',e.message,e.filename.split('/').pop(),e.lineno));
 window.addEventListener('unhandledrejection',e=>console.log('REJ',e.reason&&e.reason.stack||e.reason));

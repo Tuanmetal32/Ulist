@@ -135,7 +135,7 @@
     const rid = Math.random().toString(36).slice(2);
     const done = (v) => { globalThis.removeEventListener('message', h); clearTimeout(to); res(v); };
     const h = (e) => { if (e.source === globalThis && e.data && e.data.ulist === 2 && e.data.rid === rid) done(e.data.error ? { error: e.data.error } : { data: e.data.data }); };
-    const to = setTimeout(() => done({ error: 'timeout' }), 120000);
+    const to = setTimeout(() => done({ error: 'timeout' }), op === 'playlists' ? 60000 : 180000);
     globalThis.addEventListener('message', h);
     globalThis.postMessage({ ulist: 1, type: 'yt', op, id, rid }, '*');
   });
