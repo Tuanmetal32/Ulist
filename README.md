@@ -41,7 +41,24 @@ Ulist checks this repository every 6 hours (`update.json` on `main`). When a new
 
 Chrome cannot auto-update an extension installed with Load unpacked, so the update page does it in one click: pick the extension folder once, then **Update now** downloads the zip from `releases/`, writes the files over that folder and reloads the extension. Keep the extension in a folder of its own (not directly in Downloads or Home).
 
-To publish a new version: bump `VERSION` in `build.py`, run `python3 build.py` (it writes `releases/ulist-chrome-<version>.zip` and `update.json`), commit and push. The **Releases** tab on GitHub is separate from the `releases/` folder. To list a version there, create a release from the tag `v<version>` and attach `releases/ulist-chrome-<version>.zip`. To do it automatically on every tag, copy [docs/release-workflow.yml](docs/release-workflow.yml) to `.github/workflows/release.yml` (pushing a workflow file needs a token with the `workflow` scope, or add the file on github.com).
+## Publishing a new version
+
+```bash
+python3 release.py patch              # or: minor, major, or an exact X.Y.Z
+python3 release.py patch -m "What changed"   # optional notes; default = commit subjects since the last tag
+python3 release.py patch --dry-run    # preview only
+```
+
+Commit your work first (the release commit must contain only the version bump). The script bumps `VERSION` in `build.py`, builds, writes `releases/ulist-chrome-<version>.zip` and `update.json`, commits, tags `v<version>`, and pushes the branch and the tag. Installed copies see the new version through `update.json` within 6 hours.
+
+### Automatic releases
+
+The **Releases** tab on GitHub is separate from the `releases/` folder. Pick one way to fill it automatically:
+
+- **Workflow (recommended).** Copy [docs/release-workflow.yml](docs/release-workflow.yml) to `.github/workflows/release.yml` once. Pushing a workflow file needs a token with the `workflow` scope, so the simplest way is to add the file on github.com (Add file, Create new file) and then `git pull`. From then on every tag pushed by `release.py` publishes a Release with the zip attached.
+- **Token.** Without a workflow, set `GITHUB_TOKEN` (a personal access token with the `repo` scope) in your shell and `release.py` creates the Release through the API itself.
+
+With neither, the script still pushes everything and prints the link to create the Release by hand.
 
 If the extension is later published on the Chrome Web Store, Chrome updates it by itself and this mechanism is not needed.
 
