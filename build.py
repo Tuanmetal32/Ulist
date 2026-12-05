@@ -23,6 +23,12 @@ def key_b64():
     return open(p).read().strip()
 
 
+def chrome_client_id():
+    import re
+    m = re.search(r"chromeClientId:\s*'([^']*)'", open(os.path.join(SRC, 'config.js')).read())
+    return m.group(1) if m else ''
+
+
 def ext_id(b64):
     h = hashlib.sha256(base64.b64decode(b64)).hexdigest()[:32]
     return ''.join(chr(ord('a') + int(c, 16)) for c in h)
@@ -64,6 +70,9 @@ def manifest(target):
         m['key'] = key_b64()
         m['minimum_chrome_version'] = '110'
         m['background'] = {'service_worker': 'background.js'}
+        cid = chrome_client_id()
+        if cid:  # sign in with the Google account already in Chrome
+            m['oauth2'] = {'client_id': cid, 'scopes': ['https://www.googleapis.com/auth/drive.file']}
     else:
         m['background'] = {'scripts': BG_JS}
         m['browser_specific_settings'] = {'gecko': {

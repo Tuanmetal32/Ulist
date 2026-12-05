@@ -24,18 +24,25 @@ This creates `dist/chrome` (used for both Chrome and Edge) and `dist/firefox`, p
 
 ## Google Drive sync
 
-Users just press **Connect** in Settings and sign in with Google in the normal browser sign-in window. Ulist creates a folder called `Ulist` in their Drive (they can pick or create another folder), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it can only see files and folders it created itself.
+Users press **Connect** in Settings. No Google Cloud setup on their side.
+
+- **Chrome:** uses the Google account already signed in to the browser (`identity.getAuthToken`), so there is no extra login window and the token is renewed by Chrome itself.
+- **Edge and Firefox** (they have no built-in Google account API): the normal Google sign-in window opens instead. The token lasts about an hour and is renewed silently while the user is still signed in to Google in that browser.
+
+Ulist creates a folder called `Ulist` in the user's Drive (they can pick or create another one), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it only sees files and folders it created itself.
 
 ### For the developer (one-time setup)
 
-Users never touch Google Cloud, but the extension needs a client ID that you register once:
+Users never touch Google Cloud, but the build needs client IDs that you register once. Enable the **Google Drive API**, then create:
 
-1. In Google Cloud Console create an OAuth client of type **Web application** and enable the **Google Drive API**.
-2. Add these *Authorized redirect URIs*:
-   - Chrome / Edge: `https://acadilnolhmgajolljlcchcnnodofcmc.chromiumapp.org/` (the extension ID is fixed by the `key` in the manifest).
-   - Firefox: the URI shown in Ulist, Settings, Advanced, Redirect URI (it is derived from the add-on ID).
-3. Paste the client ID into `src/config.js` and run `python3 build.py`.
-4. Configure the OAuth consent screen. `drive.file` is a non-sensitive scope, so publishing the app to production needs no security review. While it stays in Testing mode, only listed test users can sign in.
+1. **Chrome Extension** client: Item ID `acadilnolhmgajolljlcchcnnodofcmc` (fixed by the `key` in the manifest). Put it in `chromeClientId` in `src/config.js`.
+2. **Web application** client for Edge, Firefox and as the Chrome fallback, with these *Authorized redirect URIs*:
+   - `https://acadilnolhmgajolljlcchcnnodofcmc.chromiumapp.org/` (Edge and Chrome)
+   - for Firefox, the URI shown in Ulist, Settings, Advanced, Redirect URI
+
+   Put it in `clientId` in `src/config.js`.
+3. Run `python3 build.py`.
+4. Configure the OAuth consent screen. `drive.file` is a non-sensitive scope, so going to production needs no security review. While in Testing mode only listed test users can sign in.
 
 ## Known limits
 
