@@ -62,9 +62,6 @@ if (typeof importScripts === 'function') importScripts('config.js', 'api.js', 's
           case 'connect': return D.connect();
           case 'disconnect': return D.disconnect();
           case 'auto': return D.auto(m.value);
-          case 'folders': return D.folders(m.parent);
-          case 'mkdir': return D.mkdir(m.parent, m.name);
-          case 'folder': return D.folder(m.id, m.name);
           case 'sync': await D.syncNow(); return {};
         }
       }

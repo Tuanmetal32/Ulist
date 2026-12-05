@@ -144,6 +144,7 @@ globalThis.ULIST_CSS = `
 .fb .fi:hover{background:var(--hv)}
 .fb .ft{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--bg2)}
 .fb .ft input{flex:1;min-width:0;height:30px;padding:0 8px;background:var(--bg);border:1px solid var(--line);outline:0}
+.set label.chk{display:inline-flex}
 .chk{display:inline-flex;align-items:center;gap:9px;cursor:pointer;margin:0!important;color:var(--ink)!important;font-size:13px!important}
 .chk .cb{width:18px;height:18px;border:1.5px solid var(--mute);display:grid;place-items:center;color:transparent;transition:background .25s var(--ease),border-color .25s,color .25s}
 .chk .cb svg{transform:scale(.4);transition:transform .3s var(--ease)}

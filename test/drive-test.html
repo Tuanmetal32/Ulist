@@ -14,11 +14,10 @@ window.fetch=async(url,opt={})=>{ url=String(url); const J=(o,s=200)=>new Respon
  if(url.startsWith('https://oauth2.googleapis.com/revoke')){ log.push({revoke:url}); return J({}); }
  if(opt.headers&&!/Bearer AT\d+/.test(opt.headers.Authorization||'')) return J({},401);
  if(url.includes('/about')) return J({user:{emailAddress:'me@example.com'}});
- if(url.includes('/drive/v3/files/')&&url.includes('fields=id,trashed')) return J({id:'F1',trashed:false});
- if(url.includes('uploadType')) { files.data=opt.body; return J({id:'D1'}); }
- if(url.includes('mimeType')&&opt.method==='POST') return J({id:'F1',name:'Ulist'});
- if(opt.method==='POST'&&url.includes('/files?fields')) return J({id:'F1',name:'Ulist'});
- if(url.includes('/drive/v3/files?')) return J({files:[]});
+ if(url.includes('alt=media')) return new Response(files.data||'{}');
+ if(url.includes('uploadType=multipart')){ const m=String(opt.body).split('\r\n\r\n'); files.data=m[2].replace(/\r\n--ulist\d+--$/,''); files.meta=m[1]; return J({id:'D1'}); }
+ if(url.includes('uploadType=media')){ files.data=opt.body; return J({id:'D1'}); }
+ if(url.includes('/drive/v3/files?')) return J({files:files.data?[{id:'D1'}]:[]});
  return J({});};
 </script>
 <script src="../src/api.js"></script><script src="../src/store.js"></script><script src="../src/drive.js"></script>

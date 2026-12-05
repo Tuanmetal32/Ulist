@@ -2,7 +2,7 @@
 
 Ulist signs in the same way Floccus does: the developer registers **one** Google OAuth client once and ships its ID inside the extension. End users never open Google Cloud: they press **Connect**, sign in with Google in the normal window, and sync keeps working afterwards (the extension stores a refresh token and renews access silently).
 
-How it works: authorization-code flow with PKCE (S256) through `chrome.identity.launchWebAuthFlow`, `access_type=offline`, scope `drive.file`. Ulist only sees files and folders it creates itself.
+How it works: authorization-code flow with PKCE (S256) through `chrome.identity.launchWebAuthFlow`, `access_type=offline`, scope `drive.file`. Ulist only ever sees the file it creates itself.
 
 ## One-time setup (about 10 minutes)
 
@@ -39,4 +39,4 @@ About the client secret: Google treats the secret of an app that runs on the use
 | "did not return a refresh token" | Remove Ulist at myaccount.google.com/permissions and connect again. |
 | Extension ID differs from `acadilnolhmgajolljlcchcnnodofcmc` | The extension was not built with `build.py` (the `key` field pins the ID). |
 
-If the chosen folder is deleted on Drive, the next sync creates a new `Ulist` folder.
+The data lives in one file, `ulist-data.json`, in the root of the user's Drive (no folder to choose, like Floccus). If the user deletes it, the next sync recreates it from the local data.

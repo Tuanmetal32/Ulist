@@ -28,7 +28,7 @@ This creates `dist/chrome` (load it as above) and `dist/ulist-chrome-<version>.z
 
 Users press **Connect** in Settings and sign in with Google in the normal window. No Google Cloud steps on their side, and no repeated sign-ins: Ulist keeps a refresh token and renews access silently (the same model as Floccus).
 
-Ulist creates a folder called `Ulist` in the user's Drive (they can pick or create another one), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it only sees files and folders it created itself.
+Like Floccus, there is no folder to pick: Ulist keeps one file, `ulist-data.json`, in the user's Drive, found by name, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it only ever sees the file it created itself, on every device signed in to the same Google account.
 
 **Developer setup (once):** register an OAuth Web client and paste its ID and secret into `src/config.js`. Step-by-step with the exact redirect URI and troubleshooting: [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md). Until that is done, Connect shows that the build is not configured.
 

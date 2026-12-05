@@ -3,7 +3,7 @@
   const U = g.U, St = g.UStore, esc = U.esc, t = (k) => U.t(k);
   const S = (U.S = {
     open: false, tab: 'pl', pl: null, ch: null, sort: { k: 'shuf', d: -1 }, shuf: {}, feed: {},
-    limit: 150, editing: false, delArm: null, addErr: '', busy: false, sync: null, fb: null, msg: '', view: [],
+    limit: 150, editing: false, delArm: null, addErr: '', busy: false, sync: null, msg: '', view: [],
   });
   const el = {};
   let built = false, delTimer = 0;
@@ -209,13 +209,6 @@
     const emsg = { login_required: 'relogin', no_client: 'no_client', access_denied: 'access_denied' }[y.error];
     const err = y.error ? `<div class="stat bad" style="margin-top:12px"><i></i>${emsg ? t(emsg) : t('err') + ': ' + esc(y.error)}</div>` : '';
     const u = S.upd || {};
-    let fb = '';
-    if (S.fb) {
-      const bc = S.fb.path.map((p, i) => `<button data-act="fb-up" data-i="${i}">${esc(i === 0 ? t('root') : p.name)}</button>`).join('<span>/</span>');
-      const rows = S.fb.loading ? `<div class="note">${t('loading')}</div>` : S.fb.items.length ? S.fb.items.map((f) => `<button class="fi" data-act="fb-go" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${U.ic('folder', 16)}${esc(f.name)}</button>`).join('') : `<div class="note">${t('no_folders')}</div>`;
-      fb = `<div class="fb"><div class="bc">${bc}</div><div class="fl">${rows}</div>
-        <div class="ft"><input data-fb-name placeholder="${t('new_folder')}"><button class="btn" data-act="fb-new">${t('add')}</button><button class="btn pri" data-act="fb-use">${t('use_folder')}</button></div></div>`;
-    }
     el.set.innerHTML = `
       <section>
         <h3>${t('lang')}</h3>
@@ -231,9 +224,6 @@
         ${!y.hasDefault ? `<p style="margin-top:12px">${t('no_client')}</p>` : ''}
         ${err}
         ${y.connected ? `
-        <label>${t('folder')}</label>
-        <div class="fld"><input readonly value="${esc(y.folderName || t('root'))}"><button class="btn" data-act="fb-open">${t('choose_folder')}</button></div>
-        ${fb}
         <div class="row">
           <label class="chk${y.auto ? ' on' : ''}" data-act="auto"><span class="cb">${U.ic('check', 14)}</span>${t('auto')}</label>
         </div>
@@ -381,25 +371,9 @@
       case 'upd-open': U.send({ u: 'openUpdate' }); break;
       case 'lang': await St.setSettings({ lang: b.dataset.l }); break;
       case 'drive-on': { const r = await U.send({ u: 'drive', op: 'connect' }); await loadSync(); if (r && r.error) { S.sync = Object.assign({}, S.sync, { error: r.error === 'no_client' ? t('no_client') : r.error }); renderSet(); } break; }
-      case 'drive-off': await U.send({ u: 'drive', op: 'disconnect' }); S.fb = null; await loadSync(); break;
+      case 'drive-off': await U.send({ u: 'drive', op: 'disconnect' }); await loadSync(); break;
       case 'drive-now': S.sync = Object.assign({}, S.sync, { state: 'syncing' }); renderSet(); await U.send({ u: 'drive', op: 'sync' }); await loadSync(); break;
       case 'auto': await U.send({ u: 'drive', op: 'auto', value: !(S.sync && S.sync.auto) }); await loadSync(); break;
-      case 'fb-open': S.fb = { path: [{ id: 'root', name: t('root') }], items: [], loading: true }; renderSet(); fbLoad(); break;
-      case 'fb-go': S.fb.path.push({ id: b.dataset.id, name: b.dataset.name }); S.fb.loading = true; renderSet(); fbLoad(); break;
-      case 'fb-up': S.fb.path = S.fb.path.slice(0, +b.dataset.i + 1); S.fb.loading = true; renderSet(); fbLoad(); break;
-      case 'fb-new': {
-        const inp = el.set.querySelector('[data-fb-name]');
-        if (!inp.value.trim()) break;
-        const p = S.fb.path[S.fb.path.length - 1];
-        const r = await U.send({ u: 'drive', op: 'mkdir', parent: p.id, name: inp.value.trim() });
-        if (r && r.id) { S.fb.path.push({ id: r.id, name: r.name }); S.fb.loading = true; renderSet(); fbLoad(); }
-        break;
-      }
-      case 'fb-use': {
-        const p = S.fb.path[S.fb.path.length - 1];
-        await U.send({ u: 'drive', op: 'folder', id: p.id, name: p.id === 'root' ? '' : p.name });
-        S.fb = null; await loadSync(); break;
-      }
       case 'export': {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(St.data, null, 1)], { type: 'application/json' }));
@@ -427,16 +401,6 @@
       } catch (er) { S.msg = t('err') + ': ' + er.message; }
       renderSet();
     }
-  }
-
-  async function fbLoad() {
-    const p = S.fb.path[S.fb.path.length - 1];
-    const r = await U.send({ u: 'drive', op: 'folders', parent: p.id });
-    if (!S.fb) return;
-    S.fb.loading = false;
-    S.fb.items = (r && r.folders) || [];
-    if (r && r.error) S.sync = Object.assign({}, S.sync, { error: r.error });
-    renderSet();
   }
 
   /* ================= open / close ================= */

@@ -7,7 +7,7 @@
   let running = null;
 
   const cfg = async () => Object.assign(
-    { folderId: 'root', folderName: '', account: '', refreshToken: '', auto: true, lastSync: 0, error: '', state: 'idle', connected: false },
+    { account: '', refreshToken: '', auto: true, lastSync: 0, error: '', state: 'idle', connected: false },
     (await api.storage.local.get(KEY))[KEY]);
   const save = async (p) => { const c = await cfg(); await api.storage.local.set({ [KEY]: Object.assign(c, p) }); };
 
@@ -71,46 +71,20 @@
 
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-  async function folders(parent) {
-    const qs = new URLSearchParams({
-      q: `'${esc(parent)}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      fields: 'files(id,name)', pageSize: '200', orderBy: 'name',
-    });
-    return (await (await gf('https://www.googleapis.com/drive/v3/files?' + qs)).json()).files || [];
-  }
-  async function mkdir(parent, name) {
-    const r = await gf('https://www.googleapis.com/drive/v3/files?fields=id,name', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }),
-    });
-    return r.json();
-  }
-  async function findFile(folder) {
-    const qs = new URLSearchParams({ q: `name='${FILE}' and '${esc(folder)}' in parents and trashed=false`, fields: 'files(id)', pageSize: '1' });
+  /* like Floccus: one file found by name, no folder to choose. With the drive.file scope Ulist only ever sees the file it created. */
+  async function findFile() {
+    const qs = new URLSearchParams({ corpora: 'user', q: `name='${FILE}' and trashed=false`, orderBy: 'modifiedTime desc', fields: 'files(id)', pageSize: '1' });
     const f = (await (await gf('https://www.googleapis.com/drive/v3/files?' + qs)).json()).files || [];
     return f[0] ? f[0].id : null;
   }
-  async function upload(folder, id, text) {
+  async function upload(id, text) {
     if (id) {
       await gf(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
       return;
     }
     const b = 'ulist' + Date.now();
-    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FILE, parents: [folder] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${b}--`;
+    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FILE })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${b}--`;
     await gf('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
-  }
-
-  /* the chosen folder may have been deleted or trashed on Drive: make a fresh "Ulist" folder instead of failing */
-  async function ensureFolder(c) {
-    const id = c.folderId || 'root';
-    if (id === 'root') return id;
-    try {
-      const f = await (await gf(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`)).json();
-      if (!f.trashed) return id;
-    } catch (e) { if (e.status !== 404) throw e; }
-    const nf = await mkdir('root', 'Ulist');
-    await save({ folderId: nf.id, folderName: nf.name });
-    return nf.id;
   }
 
   async function syncNow() {
@@ -120,8 +94,7 @@
       if (!c.connected) return;
       await save({ state: 'syncing', error: '' });
       try {
-        const folder = await ensureFolder(c);
-        const id = await findFile(folder);
+        const id = await findFile();
         const local = await St.read();
         let merged = local, remoteStable = null;
         if (id) {
@@ -135,7 +108,7 @@
         const now = await St.read();
         if (St.stable(merged) !== St.stable(now)) await St.write(merged);
         const out = St.stable(merged);
-        if (!id || remoteStable !== out) await upload(folder, id, out);
+        if (!id || remoteStable !== out) await upload(id, out);
         await save({ state: 'idle', lastSync: Date.now(), error: '' });
       } catch (e) {
         await save({ state: 'idle', error: String((e && e.message) || e) });
@@ -148,7 +121,7 @@
     syncNow,
     async status() {
       const c = await cfg();
-      return { hasDefault: !!cid(), account: c.account || '', connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle' };
+      return { hasDefault: !!cid(), account: c.account || '', connected: c.connected, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle' };
     },
     async connect() {
       await authorize();
@@ -156,11 +129,6 @@
         const u = (await (await gf('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)')).json()).user || {};
         await save({ account: u.emailAddress || u.displayName || '' });
       } catch (e) { /* the name is cosmetic */ }
-      const c = await cfg();
-      if (!c.folderName) { /* first connection: keep everything in a folder called Ulist */
-        const f = await mkdir('root', 'Ulist');
-        await save({ folderId: f.id, folderName: f.name });
-      }
       syncNow();
       return {};
     },
@@ -171,9 +139,6 @@
       return {};
     },
     async auto(v) { await save({ auto: !!v }); return {}; },
-    async folders(parent) { return { folders: await folders(parent || 'root') }; },
-    async mkdir(parent, name) { return mkdir(parent || 'root', name); },
-    async folder(id, name) { await save({ folderId: id || 'root', folderName: name || '' }); syncNow(); return {}; },
     async autoEnabled() { const c = await cfg(); return c.connected && c.auto; },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
