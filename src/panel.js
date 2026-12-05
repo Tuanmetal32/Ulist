@@ -221,14 +221,11 @@
       <section>
         <h3>${t('sync')}</h3>
         <p>${t('sync_help')}</p>
-        <label>${t('redirect')}</label>
-        <div class="fld"><input readonly value="${esc(y.redirect || '')}" data-sel><button class="btn" data-act="copy">${t('copy')}</button></div>
-        <label>${t('client_id')}</label>
-        <div class="fld"><input data-cid value="${esc(y.clientId || '')}" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false"><button class="btn" data-act="drive-save">${t('save')}</button></div>
         <div class="row">
           <span class="stat ${stat[0]}"><i></i>${stat[1]}</span>
-          ${y.connected ? `<button class="btn" data-act="drive-off">${t('disconnect')}</button>` : `<button class="btn pri" data-act="drive-on"${y.clientId ? '' : ' disabled'}>${t('connect')}</button>`}
+          ${y.connected ? `<button class="btn" data-act="drive-off">${t('disconnect')}</button>` : `<button class="btn pri" data-act="drive-on">${t('connect')}</button>`}
         </div>
+        ${!y.hasDefault && !y.clientId ? `<p style="margin-top:12px">${t('no_client')}</p>` : ''}
         ${err}
         ${y.connected ? `
         <label>${t('folder')}</label>
@@ -238,6 +235,12 @@
           <label class="chk${y.auto ? ' on' : ''}" data-act="auto"><span class="cb">${U.ic('check', 14)}</span>${t('auto')}</label>
         </div>
         <div class="row"><button class="btn" data-act="drive-now"${y.state === 'syncing' ? ' disabled' : ''}>${t('sync_now')}</button><span style="color:var(--mute)">${t('last')}: ${fmtTime(y.lastSync)}</span></div>` : ''}
+        <details style="margin-top:18px"><summary style="cursor:pointer;color:var(--mute)">${t('advanced')}</summary>
+          <label>${t('redirect')}</label>
+          <div class="fld"><input readonly value="${esc(y.redirect || '')}" data-sel><button class="btn" data-act="copy">${t('copy')}</button></div>
+          <label>${t('client_id')}</label>
+          <div class="fld"><input data-cid value="${esc(y.clientId || '')}" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false"><button class="btn" data-act="drive-save">${t('save')}</button></div>
+        </details>
       </section>
       <section>
         <h3>${t('backup')}</h3>
@@ -376,7 +379,7 @@
       case 'lang': await St.setSettings({ lang: b.dataset.l }); break;
       case 'copy': try { await navigator.clipboard.writeText((S.sync && S.sync.redirect) || ''); b.textContent = t('copied'); } catch (er) { el.set.querySelector('[data-sel]').select(); } break;
       case 'drive-save': { const cid = el.set.querySelector('[data-cid]').value.trim(); await U.send({ u: 'drive', op: 'client', clientId: cid }); await loadSync(); break; }
-      case 'drive-on': { await U.send({ u: 'drive', op: 'client', clientId: el.set.querySelector('[data-cid]').value.trim() }); const r = await U.send({ u: 'drive', op: 'connect' }); if (r && r.error) S.sync = Object.assign({}, S.sync, { error: r.error }); await loadSync(); break; }
+      case 'drive-on': { const r = await U.send({ u: 'drive', op: 'connect' }); await loadSync(); if (r && r.error) { S.sync = Object.assign({}, S.sync, { error: r.error === 'no_client' ? t('no_client') : r.error }); renderSet(); } break; }
       case 'drive-off': await U.send({ u: 'drive', op: 'disconnect' }); S.fb = null; await loadSync(); break;
       case 'drive-now': S.sync = Object.assign({}, S.sync, { state: 'syncing' }); renderSet(); await U.send({ u: 'drive', op: 'sync' }); await loadSync(); break;
       case 'auto': await U.send({ u: 'drive', op: 'auto', value: !(S.sync && S.sync.auto) }); await loadSync(); break;

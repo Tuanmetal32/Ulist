@@ -1,5 +1,5 @@
 /* Ulist - background (service worker on Chrome/Edge, event page on Firefox) */
-if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'lyrics.js', 'drive.js');
+if (typeof importScripts === 'function') importScripts('config.js', 'api.js', 'store.js', 'lyrics.js', 'drive.js');
 
 (function (g) {
   const api = g.UAPI, St = g.UStore;

@@ -8,7 +8,7 @@ DIST = os.path.join(ROOT, 'dist')
 VERSION = '1.0.0'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
-BG_JS = ['api.js', 'store.js', 'lyrics.js', 'drive.js', 'background.js']
+BG_JS = ['config.js', 'api.js', 'store.js', 'lyrics.js', 'drive.js', 'background.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
          'https://api.lyrics.ovh/*', 'https://www.googleapis.com/*']
 

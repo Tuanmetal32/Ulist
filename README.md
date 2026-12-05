@@ -24,11 +24,18 @@ This creates `dist/chrome` (used for both Chrome and Edge) and `dist/firefox`, p
 
 ## Google Drive sync
 
-1. In Google Cloud Console, create an OAuth Client ID of type **Web application** and enable the **Google Drive API**.
-2. Add the *Authorized redirect URI* exactly as shown in Ulist, Settings (on Chrome/Edge the extension ID is fixed by the `key` in the manifest, e.g. `https://<id>.chromiumapp.org/`).
-3. Paste the Client ID, press Connect, and pick a folder. Data is stored as `ulist-data.json` in that folder and merged per item by last-modified time.
+Users just press **Connect** in Settings and sign in with Google in the normal browser sign-in window. Ulist creates a folder called `Ulist` in their Drive (they can pick or create another folder), keeps `ulist-data.json` there, and merges changes both ways per item by last-modified time. It uses the narrow `drive.file` scope, so it can only see files and folders it created itself.
 
-The full `drive` scope is required so that existing folders can be browsed and chosen.
+### For the developer (one-time setup)
+
+Users never touch Google Cloud, but the extension needs a client ID that you register once:
+
+1. In Google Cloud Console create an OAuth client of type **Web application** and enable the **Google Drive API**.
+2. Add these *Authorized redirect URIs*:
+   - Chrome / Edge: `https://acadilnolhmgajolljlcchcnnodofcmc.chromiumapp.org/` (the extension ID is fixed by the `key` in the manifest).
+   - Firefox: the URI shown in Ulist, Settings, Advanced, Redirect URI (it is derived from the add-on ID).
+3. Paste the client ID into `src/config.js` and run `python3 build.py`.
+4. Configure the OAuth consent screen. `drive.file` is a non-sensitive scope, so publishing the app to production needs no security review. While it stays in Testing mode, only listed test users can sign in.
 
 ## Known limits
 

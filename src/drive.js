@@ -3,7 +3,9 @@
   const api = g.UAPI, St = g.UStore;
   const KEY = 'ulist-sync';
   const FILE = 'ulist-data.json';
-  const SCOPE = 'https://www.googleapis.com/auth/drive';
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file'; /* non-sensitive: only files Ulist creates */
+  const DEFAULT_ID = () => (g.ULIST_CONFIG && g.ULIST_CONFIG.clientId) || '';
+  const effId = (c) => c.clientId || DEFAULT_ID();
   let running = null;
 
   const cfg = async () => Object.assign(
@@ -14,9 +16,9 @@
   async function token(interactive) {
     const c = await cfg();
     if (c.token && c.exp > Date.now() + 60000) return c.token;
-    if (!c.clientId) throw new Error('Missing Client ID');
+    if (!effId(c)) throw new Error('no_client');
     const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: c.clientId, response_type: 'token', redirect_uri: api.identity.getRedirectURL(),
+      client_id: effId(c), response_type: 'token', redirect_uri: api.identity.getRedirectURL(),
       scope: SCOPE, prompt: interactive ? 'select_account' : 'none', include_granted_scopes: 'true',
     });
     const res = await api.identity.launchWebAuthFlow({ url, interactive: !!interactive });
@@ -100,10 +102,20 @@
     syncNow,
     async status() {
       const c = await cfg();
-      return { clientId: c.clientId, connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle', redirect: api.identity.getRedirectURL() };
+      return { clientId: c.clientId, hasDefault: !!DEFAULT_ID(), connected: c.connected, folderId: c.folderId, folderName: c.folderName, auto: c.auto, lastSync: c.lastSync, error: c.error, state: running ? 'syncing' : 'idle', redirect: api.identity.getRedirectURL() };
     },
     async client(clientId) { const c = await cfg(); await save({ clientId, token: c.clientId === clientId ? c.token : '', exp: c.clientId === clientId ? c.exp : 0, connected: c.clientId === clientId ? c.connected : false }); return {}; },
-    async connect() { await token(true); await save({ connected: true }); syncNow(); return {}; },
+    async connect() {
+      await token(true);
+      await save({ connected: true });
+      const c = await cfg();
+      if (!c.folderName) { /* first connection: keep everything in a folder called Ulist */
+        const f = await mkdir('root', 'Ulist');
+        await save({ folderId: f.id, folderName: f.name });
+      }
+      syncNow();
+      return {};
+    },
     async disconnect() { await save({ token: '', exp: 0, connected: false, error: '' }); return {}; },
     async auto(v) { await save({ auto: !!v }); return {}; },
     async folders(parent) { return { folders: await folders(parent || 'root') }; },
