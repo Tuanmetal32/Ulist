@@ -1,0 +1,69 @@
+<!doctype html>
+<html dark>
+<head><meta charset="utf-8"><title>Ulist harness</title>
+<style>
+body{margin:0;font:14px Roboto,Arial,sans-serif;background:#0f0f0f;color:#fff;--yt-spec-badge-chip-background:rgba(255,255,255,.1);--yt-spec-text-primary:#fff;--yt-spec-mono-tonal-hover:rgba(255,255,255,.2)}
+ytd-masthead{display:flex;height:56px;align-items:center;padding:0 16px;border-bottom:1px solid #303030}
+#start{display:flex;align-items:center;gap:8px}
+#logo{font-weight:700;font-size:20px}
+.watch{padding:24px 80px}
+.player{width:640px;height:360px;background:#222}
+#top-level-buttons-computed{display:flex;margin-top:14px}
+.like{height:36px;padding:0 14px;background:rgba(255,255,255,.1);border-radius:18px;display:inline-flex;align-items:center}
+</style></head>
+<body>
+<ytd-app>
+  <ytd-masthead><div id="start"><button>=</button><span id="logo">YouTube</span></div></ytd-masthead>
+  <div class="watch"><div class="player"><video class="html5-main-video"></video></div>
+  <ytd-watch-metadata><h1>Sơn Tùng M-TP - Lạc Trôi (Official Music Video)</h1>
+   <div id="actions"><div id="top-level-buttons-computed"><div class="like">Like 1.2M</div></div></div></ytd-watch-metadata></div>
+</ytd-app>
+<script>
+// ---- fake extension API ----
+const mem = {};
+const listeners = [];
+const lyr = { source:'LRCLIB', synced:true, lines:Array.from({length:24},(_,i)=>({t:i*3,text:'Dòng lyric số '+(i+1)+' của bài hát thử nghiệm'})) };
+const feed = Array.from({length:12},(_,i)=>({id:'feed'+i+'abcdefg',title:'Video mới nhất số '+(i+1)+' của kênh',channel:'Kênh Thử',channelId:'UCtest',published:Date.now()-i*864e5*3,views:1000*(i+1)*37}));
+window.chrome = { runtime:{ id:'x', getURL:p=>'../src/'+p,
+  sendMessage: async m=>{ if(m.u==='lyrics') return lyr; if(m.u==='feed') return {entries:feed};
+    if(m.u==='resolve') return {id:'UCtest',name:'Kênh Thử',handle:'@test'};
+    if(m.u==='drive'){ if(m.op==='status') return {clientId:'',connected:false,redirect:'https://abc.chromiumapp.org/',auto:true,lastSync:0,state:'idle'}; return {}; } return {}; },
+  onMessage:{addListener(f){}} },
+  storage:{ local:{ get: async k=>{ const o={}; (typeof k==='string'?[k]:Object.keys(k)).forEach(x=>{if(x in mem)o[x]=JSON.parse(JSON.stringify(mem[x]))}); return o; },
+    set: async o=>{ const ch={}; for(const k in o){ ch[k]={oldValue:mem[k],newValue:o[k]}; mem[k]=JSON.parse(JSON.stringify(o[k])); } listeners.forEach(f=>f(ch,'local')); } },
+    onChanged:{addListener:f=>listeners.push(f)} } };
+// seed
+const now=Date.now();
+const vids=['dQw4w9WgXcQ','9bZkp7q19f0','kJQP7kiw5Fk','JGwWNGJdvx8','RgKAFK5djSk','fJ9rUzIMcZQ'];
+const names=['Rick Astley - Never Gonna Give You Up','PSY - Gangnam Style','Luis Fonsi - Despacito','Ed Sheeran - Shape of You','Wiz Khalifa - See You Again','Queen - Bohemian Rhapsody'];
+const d={v:1,playlists:{},videos:{},channels:{UCtest:{id:'UCtest',name:'Kênh Thử',created:now,updated:now}},recent:{type:'pl',id:'p1',at:now}};
+d.playlists.p1={id:'p1',name:'Nghe buổi sáng',created:now-9,updated:now,items:{}};
+d.playlists.p2={id:'p2',name:'Chill cuối tuần',created:now-5,updated:now,items:{}};
+vids.forEach((id,i)=>{ d.videos[id]={id,title:names[i],channel:names[i].split(' - ')[0],channelId:'UCx'+i,views:(i+1)*91000000,duration:200+i*17,stars:i%4,starsAt:1,updated:now}; d.playlists.p1.items[id]={added:now-i*1e6,updated:now}; if(i%2)d.playlists.p2.items[id]={added:now,updated:now}; });
+mem['ulist-data']=d;
+history.replaceState(null,'','/test/harness.html?v=dQw4w9WgXcQ'); // pathname differs, patch vid below
+</script>
+<script src="../src/api.js"></script>
+<script src="../src/store.js"></script>
+<script src="../src/styles.js"></script>
+<script src="../src/lyricview.js"></script>
+<script src="../src/core.js"></script>
+<script>
+// pretend we are on /watch
+U.vid = () => 'dQw4w9WgXcQ';
+</script>
+<script src="../src/panel.js"></script>
+<script src="../src/popover.js"></script>
+<script src="../src/lyricui.js"></script>
+<script>
+// override vid for harness (pathname is not /watch)
+document.addEventListener('DOMContentLoaded',()=>{});
+</script>
+<script src="../src/main.js"></script>
+<script>
+window.addEventListener('error',e=>console.log('ERR',e.message,e.filename.split('/').pop(),e.lineno));
+window.addEventListener('unhandledrejection',e=>console.log('REJ',e.reason&&e.reason.stack||e.reason));
+// make U.vid work in harness
+setTimeout(()=>{},0);
+</script>
+</body></html>
