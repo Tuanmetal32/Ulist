@@ -1,5 +1,5 @@
 {
-  "version": "1.1.4",
-  "zip": "releases/ulist-chrome-1.1.4.zip",
-  "notes": "Google Drive sync works like Floccus (sign in once, one file in Drive, no folder); update page gets a manual fallback for browsers without folder access"
+  "version": "1.1.5",
+  "zip": "releases/ulist-chrome-1.1.5.zip",
+  "notes": "Playlists tab now lists your YouTube account playlists (incl. Liked videos and Watch later); read-only, playable, shuffle/sort/star"
 }
