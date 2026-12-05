@@ -53,7 +53,7 @@ def manifest(target):
         'manifest_version': 3,
         'name': 'Ulist',
         'version': VERSION,
-        'description': 'Playlist, kênh, lyric và đồng bộ Google Drive ngay trong YouTube. / Playlists, channels, lyrics and Drive sync inside YouTube.',
+        'description': 'Playlists, channels, lyrics and Google Drive sync inside YouTube.',
         'icons': {str(s): f'icons/{s}.png' for s in (16, 32, 48, 128)},
         'permissions': ['storage', 'unlimitedStorage', 'identity', 'alarms'],
         'host_permissions': HOSTS,

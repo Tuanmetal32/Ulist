@@ -14,7 +14,7 @@
   async function token(interactive) {
     const c = await cfg();
     if (c.token && c.exp > Date.now() + 60000) return c.token;
-    if (!c.clientId) throw new Error('Chưa nhập Client ID');
+    if (!c.clientId) throw new Error('Missing Client ID');
     const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
       client_id: c.clientId, response_type: 'token', redirect_uri: api.identity.getRedirectURL(),
       scope: SCOPE, prompt: interactive ? 'select_account' : 'none', include_granted_scopes: 'true',

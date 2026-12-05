@@ -43,7 +43,7 @@ if (typeof importScripts === 'function') importScripts('api.js', 'store.js', 'ly
       id = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) || html.match(/"externalId":"(UC[\w-]{22})"/) || html.match(/"channelId":"(UC[\w-]{22})"/) || [])[1];
       thumb = dec((html.match(/<meta property="og:image" content="([^"]+)"/) || [])[1] || '');
     }
-    if (!id) throw new Error('Không tìm thấy kênh');
+    if (!id) throw new Error('Channel not found');
     const f = await feed(id);
     return { id, name: f.title || handle || id, handle, thumb };
   }

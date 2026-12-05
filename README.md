@@ -1,35 +1,40 @@
 # Ulist
 
-Extension cho YouTube trên Chrome, Edge và Firefox (Manifest V3). Logo là chữ **Ulist** màu đỏ, giao diện vuông vức, mọi tương tác đều có hiệu ứng morph.
+A YouTube extension for Chrome, Edge and Firefox (Manifest V3). The logo is the word **Ulist** in red, the interface is square-edged, and every interaction uses a morph animation. The UI language is Vietnamese by default, with English available in Settings.
 
-- Nút **Ulist** nằm bên phải logo YouTube, bấm để mở cửa sổ quản lý nổi trên trang.
-- **Playlist**: danh sách bên trái, playlist nghe gần nhất bên phải. Mặc định xáo ngẫu nhiên; có thể sắp theo ngày cũ/mới, lượt xem, hoặc sao (3 mức) do bạn tự gắn.
-- **Kênh**: thêm bằng URL, `@handle` hoặc ID; hiển thị video mới nhất của kênh như một playlist.
-- Mở video thì cửa sổ tự ẩn và phát bình thường; danh sách đang chọn tự chạy tiếp.
-- Nút **+Ulist** bên trái nút Like: thêm/xoá video khỏi playlist, chấm sao, thêm kênh.
-- **Lyric** (LRCLIB, NetEase, lyrics.ovh): hiện khi tìm thấy, có bảng lyric riêng và chế độ **cửa sổ nổi** (Document Picture-in-Picture, luôn ở trên cùng trên Chrome/Edge; Firefox dùng cửa sổ popup).
-- **Đồng bộ Google Drive** hai chiều tự động, chọn được thư mục.
-- Ngôn ngữ Tiếng Việt (mặc định) / English.
+- The **Ulist** button sits to the right of the YouTube logo and opens a management window floating over the page.
+- **Playlists**: the list on the left, the most recently played playlist on the right. Videos are shuffled by default; sort by date (old/new), YouTube view count, or your own 3-level star rating.
+- **Channels**: add by URL, `@handle` or channel ID; a channel's latest videos are shown like a playlist.
+- Opening a video hides the window and plays normally; the selected list keeps playing in order.
+- The **+Ulist** button, to the left of Like: add or remove the video from playlists, rate it with stars, add its channel.
+- **Lyrics** (LRCLIB, NetEase, lyrics.ovh): shown only when found, in their own panel, with a **floating window** mode (Document Picture-in-Picture, always on top on Chrome/Edge; Firefox falls back to a popup window).
+- **Google Drive sync**: automatic two-way sync with a folder of your choice.
+- Languages: Vietnamese (default) and English.
 
-## Cài đặt
+## Install
 
 ```bash
 python3 build.py
 ```
 
-Tạo `dist/chrome` (dùng cho cả Chrome và Edge) và `dist/firefox`, kèm file zip.
+This creates `dist/chrome` (used for both Chrome and Edge) and `dist/firefox`, plus zip files.
 
-- Chrome / Edge: `chrome://extensions` hoặc `edge://extensions` → bật Developer mode → Load unpacked → chọn `dist/chrome`.
-- Firefox: `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → chọn `dist/firefox/manifest.json`.
+- Chrome / Edge: open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose Load unpacked, select `dist/chrome`.
+- Firefox: open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on, select `dist/firefox/manifest.json`.
 
-## Đồng bộ Google Drive
+## Google Drive sync
 
-1. Vào Google Cloud Console, tạo OAuth Client ID loại **Web application**, bật **Google Drive API**.
-2. Thêm *Authorized redirect URI* đúng như hiển thị trong Ulist → Cài đặt (Chrome/Edge: ID cố định nhờ `key` trong manifest, ví dụ `https://<id>.chromiumapp.org/`).
-3. Dán Client ID, bấm Kết nối, chọn thư mục. Dữ liệu lưu ở `ulist-data.json` trong thư mục đó và được gộp theo thời gian sửa từng mục.
+1. In Google Cloud Console, create an OAuth Client ID of type **Web application** and enable the **Google Drive API**.
+2. Add the *Authorized redirect URI* exactly as shown in Ulist, Settings (on Chrome/Edge the extension ID is fixed by the `key` in the manifest, e.g. `https://<id>.chromiumapp.org/`).
+3. Paste the Client ID, press Connect, and pick a folder. Data is stored as `ulist-data.json` in that folder and merged per item by last-modified time.
 
-Quyền `drive` đầy đủ là cần thiết để duyệt và chọn thư mục có sẵn.
+The full `drive` scope is required so that existing folders can be browsed and chosen.
 
-## Cấu trúc
+## Known limits
 
-`src/` mã nguồn dùng chung; `build.py` sinh manifest riêng cho từng trình duyệt; `test/harness.html` trang giả lập YouTube để thử giao diện.
+- View counts of saved videos refresh only when the video is played again.
+- Firefox has no always-on-top API; use your window manager's "always on top" on the lyric popup.
+
+## Structure
+
+`src/` holds the shared source; `build.py` generates a manifest per browser; `test/harness.html` is a mock YouTube page for trying the UI.
