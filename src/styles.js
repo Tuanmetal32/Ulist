@@ -70,6 +70,9 @@ globalThis.ULIST_CSS = `
 .li .tag{color:var(--red);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .li .av{width:26px;height:26px;display:grid;place-items:center;background:var(--bg3);color:var(--ink);font-weight:700;font-size:12px;flex:none}
 .note{padding:20px 16px;color:var(--mute)}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px;color:var(--mute);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.sec button{color:var(--mute);font-size:11px;letter-spacing:0;text-transform:none;text-decoration:underline}
+.sec button:hover{color:var(--ink)}
 .err{padding:6px 12px 0;color:var(--red);font-size:12px}
 
 .right{display:flex;flex-direction:column;min-width:0;min-height:0}

@@ -44,6 +44,7 @@
       upd_brave: 'Brave tắt tính năng này; bật brave://flags/#file-system-access-api rồi khởi động lại Brave nếu muốn cập nhật bằng một lần bấm.',
       upd_m1: 'Tải file zip bên dưới.', upd_m2: 'Giải nén đè lên thư mục đang nạp extension (chọn ghi đè tất cả).', upd_m3: 'Bấm "Tải lại extension".',
       upd_dl: 'Tải zip', upd_reload: 'Tải lại extension',
+      yt_account: 'Tài khoản YouTube', yt_loading: 'Đang tải playlist từ YouTube…', yt_login: 'Đăng nhập YouTube để xem playlist của tài khoản.', yt_fail: 'Không tải được playlist YouTube', yt_none: 'Tài khoản chưa có playlist.', yt_liked: 'Video đã thích', yt_wl: 'Xem sau', yt_open: 'Mở trên YouTube', yt_refresh: 'Tải lại',
       err: 'Lỗi', lyric_src: 'Nguồn', created: 'Đã tạo', hint_float: 'Mở cửa sổ nổi luôn hiện trên màn hình',
     },
     en: {
@@ -80,6 +81,7 @@
       upd_brave: 'Brave disables this feature; enable brave://flags/#file-system-access-api and restart Brave for one-click updates.',
       upd_m1: 'Download the zip below.', upd_m2: 'Unzip it over the folder the extension is loaded from (overwrite all).', upd_m3: 'Press "Reload extension".',
       upd_dl: 'Download zip', upd_reload: 'Reload extension',
+      yt_account: 'YouTube account', yt_loading: 'Loading playlists from YouTube…', yt_login: 'Sign in to YouTube to see your account playlists.', yt_fail: 'Could not load YouTube playlists', yt_none: 'This account has no playlists.', yt_liked: 'Liked videos', yt_wl: 'Watch later', yt_open: 'Open on YouTube', yt_refresh: 'Reload',
       err: 'Error', lyric_src: 'Source', created: 'Created', hint_float: 'Open a floating window that stays on screen',
     },
   };

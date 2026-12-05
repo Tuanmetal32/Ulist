@@ -17,7 +17,7 @@ Ulist is a Chrome extension that adds playlists, channels, lyrics and optional G
 ## Other network requests
 - **Lyrics:** to find lyrics, the title, channel name and length of the video you are watching are sent to LRCLIB (lrclib.net), NetEase Music (music.163.com) and lyrics.ovh.
 - **Updates:** Ulist checks this GitHub repository (raw.githubusercontent.com) for new versions; GitHub sees your IP address like any web request.
-- **YouTube:** Ulist runs on youtube.com pages and reads the current video's title, channel and length from the page.
+- **YouTube:** Ulist runs on youtube.com pages and reads the current video's title, channel and length from the page. To list your own YouTube playlists it asks youtube.com for your library, using the sign-in you already have on YouTube. That data is only shown in the Ulist window and is not stored or sent anywhere else.
 
 ## Your control
 Delete a playlist or channel in Ulist, press **Disconnect**, or remove the extension to delete everything stored in your browser. The Drive file can be deleted from your Google Drive at any time.

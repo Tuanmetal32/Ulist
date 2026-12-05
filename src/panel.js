@@ -3,6 +3,7 @@
   const U = g.U, St = g.UStore, esc = U.esc, t = (k) => U.t(k);
   const S = (U.S = {
     open: false, tab: 'pl', pl: null, ch: null, sort: { k: 'shuf', d: -1 }, shuf: {}, feed: {},
+    yt: { st: 'idle', list: [], at: 0, err: '' }, ytv: {},
     limit: 150, editing: false, delArm: null, addErr: '', busy: false, sync: null, msg: '', view: [],
   });
   const el = {};
@@ -11,10 +12,16 @@
   /* ================= data helpers ================= */
   const meta = (v) => ({ id: v.id, title: v.title, channel: v.channel, channelId: v.channelId, views: v.views, duration: v.duration, published: v.published });
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const isYt = (id) => typeof id === 'string' && id.startsWith('yt:');
+  const ytName = (p) => (p.sys === 'liked' ? t('yt_liked') : p.sys === 'watch_later' ? t('yt_wl') : p.name || p.id);
   const ctxKey = () => S.tab + ':' + (S.tab === 'pl' ? S.pl : S.ch);
 
   function rawVideos() {
     const d = St.data;
+    if (S.tab === 'pl' && isYt(S.pl)) {
+      const yv = S.ytv[S.pl];
+      return ((yv && yv.items) || []).map((x) => Object.assign({}, x, { stars: (d.videos[x.id] || {}).stars || 0 }));
+    }
     if (S.tab === 'pl') return St.plItems(d, S.pl).map((v) => Object.assign(v, { ts: v.added }));
     const map = new Map();
     const f = S.feed[S.ch];
@@ -98,14 +105,25 @@
     el.input.placeholder = isPl ? t('new_pl') : t('ch_ph');
     const list = isPl ? St.plList(d) : St.chList(d);
     const rc = d.recent && d.recent.type === S.tab ? d.recent.id : null;
-    el.items.innerHTML = list.length ? list.map((x) => {
+    el.items.innerHTML = (list.length ? list.map((x) => {
       const on = x.id === selected();
       const tag = x.id === rc ? `<span class="tag">${t('recent')}</span>` : '';
       const tail = isPl ? `<span class="c">${St.plCount(d, x.id)}</span>` : '';
       const av = isPl ? '' : `<span class="av">${esc((x.name || '?').trim().charAt(0).toUpperCase())}</span>`;
       return `<button class="li${on ? ' on' : ''}" data-act="sel" data-id="${esc(x.id)}">${av}<span class="n">${esc(x.name)}</span>${tag}${tail}</button>`;
-    }).join('') : `<div class="note">${t(isPl ? 'empty_pl' : 'empty_ch')}</div>`;
+    }).join('') : `<div class="note">${t(isPl ? 'empty_pl' : 'empty_ch')}</div>`) + (isPl ? ytSection() : '');
     placeMark(anim);
+  }
+  /* the signed-in YouTube account's own playlists, below the Ulist ones */
+  function ytSection() {
+    const y = S.yt;
+    let body = '';
+    if (y.st === 'loading' || y.st === 'idle') body = `<div class="note">${t('yt_loading')}</div>`;
+    else if (y.st === 'err') body = `<div class="note">${y.err === 'login_required' ? t('yt_login') : t('yt_fail') + ': ' + esc(y.err)}</div>`;
+    else if (!y.list.length) body = `<div class="note">${t('yt_none')}</div>`;
+    else body = y.list.map((p) => { const id = 'yt:' + p.id; return `<button class="li${id === S.pl ? ' on' : ''}" data-act="sel" data-id="${esc(id)}"><span class="n">${esc(ytName(p))}</span><span class="c">${p.count || ''}</span></button>`; }).join('');
+    const rl = y.st === 'ok' || y.st === 'err' ? `<button data-act="yt-reload">${t('yt_refresh')}</button>` : '';
+    return `<div class="sec"><span>${t('yt_account')}</span>${rl}</div>${body}`;
   }
   function placeMark(anim) {
     const on = el.items.querySelector('.li.on');
@@ -119,6 +137,7 @@
 
   function current() {
     const d = St.data;
+    if (S.tab === 'pl' && isYt(S.pl)) { const p = S.yt.list.find((x) => 'yt:' + x.id === S.pl); return p ? { id: S.pl, name: ytName(p), yt: true, ytid: p.id } : null; }
     if (S.tab === 'pl') { const p = d.playlists[S.pl]; return p && !p.deleted ? p : null; }
     const c = d.channels[S.ch];
     return c && !c.deleted ? c : null;
@@ -144,8 +163,9 @@
     const it = current();
     if (!it || !el.head || S.editing && el.head.querySelector('input')) return;
     const isPl = S.tab === 'pl';
-    const n = isPl ? St.plCount(St.data, it.id) : rawVideos().length;
-    const loading = !isPl && S.feed[it.id] === 'loading';
+    const yv = it.yt ? S.ytv[it.id] : null;
+    const n = it.yt ? ((yv && yv.items) || []).length : isPl ? St.plCount(St.data, it.id) : rawVideos().length;
+    const loading = it.yt ? !!(yv && yv.loading) : !isPl && S.feed[it.id] === 'loading';
     const seg = [['shuf', 's_shuf'], ['date', 's_date'], ['views', 's_views'], ['stars', 's_stars']].map(([k, l]) => {
       const on = S.sort.k === k;
       const ar = k === 'shuf' ? U.ic('shuffle', 15) : on ? `<span class="ar">${U.ic('arrow', 13).replace('<svg', S.sort.d > 0 ? '<svg class="up"' : '<svg')}</span>` : '';
@@ -153,14 +173,17 @@
     }).join('');
     const title = S.editing ? `<input value="${esc(it.name)}" maxlength="80" data-edit>` : `<h2>${esc(it.name)}</h2>`;
     const armed = S.delArm === it.id;
+    const tail = it.yt
+      ? `<a class="btn" href="https://www.youtube.com/playlist?list=${esc(it.ytid)}" target="_self" style="text-decoration:none;color:inherit">${t('yt_open')}</a>`
+      : `${isPl ? `<button class="btn" data-act="rename">${t('rename')}</button>` : `<a class="btn" href="https://www.youtube.com/channel/${esc(it.id)}" target="_self" style="text-decoration:none;color:inherit">${t('open_ch')}</a>`}
+        <button class="btn${armed ? ' warn' : ''}" data-act="del">${armed ? t('del_ok') : isPl ? t('del') : t('ch_remove')}</button>`;
     el.head.innerHTML = `
       <div class="rt">${title}<span class="m">${loading ? t('loading') : n + ' ' + t('videos')}</span></div>
       <div class="rc">
         <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button>
         <div class="seg">${seg}<i class="pill"></i></div>
         <span class="sp"></span>
-        ${isPl ? `<button class="btn" data-act="rename">${t('rename')}</button>` : `<a class="btn" href="https://www.youtube.com/channel/${esc(it.id)}" target="_self" style="text-decoration:none;color:inherit">${t('open_ch')}</a>`}
-        <button class="btn${armed ? ' warn' : ''}" data-act="del">${armed ? t('del_ok') : isPl ? t('del') : t('ch_remove')}</button>
+        ${tail}
       </div>`;
     U.slide(el.head.querySelector('.pill'), el.head.querySelector('.seg'), 'button.on', false);
     if (S.editing) { const i = el.head.querySelector('input'); i.focus(); i.select(); }
@@ -169,7 +192,7 @@
   function rowHtml(v) {
     const meta2 = [esc(v.channel || ''), U.fmtViews(v.views), S.tab === 'ch' ? U.fmtDate(v.ts) : ''].filter(Boolean).join(' · ');
     const stars = [1, 2, 3].map((n) => `<button class="${(v.stars || 0) >= n ? 'on' : ''}" data-act="star" data-n="${n}" aria-label="${n}">${U.ic('star', 17)}</button>`).join('');
-    const act = S.tab === 'pl'
+    const act = S.tab === 'pl' && !isYt(S.pl)
       ? `<button class="ib" data-act="remove" title="${t('remove')}" aria-label="${t('remove')}">${U.ic('close', 16)}</button>`
       : `<button class="ib" data-act="addto" title="${t('save_to')}" aria-label="${t('save_to')}">${U.ic('plus', 16)}</button>`;
     return `<div class="vr" data-k="${esc(v.id)}" data-id="${esc(v.id)}">
@@ -184,11 +207,16 @@
     if (!it) return;
     const all = sorted(rawVideos());
     S.view = all;
-    const f = S.feed[it.id];
+    const yv = it.yt ? S.ytv[it.id] : null;
+    const f = it.yt ? (yv && yv.loading ? 'loading' : null) : S.feed[it.id];
     const shown = all.slice(0, S.limit);
     let html = shown.map(rowHtml).join('');
     if (all.length > S.limit) html += `<div class="more" data-k="more"><button class="btn" data-act="more">${t('more')} (${all.length - S.limit})</button></div>`;
-    if (!all.length) html = `<div class="note">${f === 'loading' ? t('loading') : t(S.tab === 'pl' ? 'empty_list' : 'empty_feed')}</div>`;
+    if (!all.length) {
+      let m = f === 'loading' ? t('loading') : t(S.tab === 'pl' ? 'empty_list' : 'empty_feed');
+      if (yv && yv.err) m = yv.err === 'login_required' ? t('yt_login') : t('yt_fail') + ': ' + esc(yv.err);
+      html = `<div class="note">${m}</div>`;
+    }
     const top = el.rl.scrollTop;
     U.flip(el.rl, () => { el.rl.innerHTML = html; });
     if (keep) el.rl.scrollTop = top;
@@ -270,6 +298,27 @@
     if (S.open && S.tab === 'ch' && S.ch === id) { renderHead(); renderRows(false); }
   }
 
+  async function loadYt(force) {
+    const y = S.yt;
+    if (y.st === 'loading') return;
+    if (!force && y.st === 'ok' && Date.now() - y.at < 600000) return;
+    y.st = 'loading';
+    if (S.open && S.tab === 'pl') renderLeft(false);
+    const r = await U.yt('playlists');
+    if (r.error) { y.st = 'err'; y.err = r.error; } else { y.st = 'ok'; y.list = r.data || []; y.at = Date.now(); y.err = ''; }
+    if (S.open && S.tab === 'pl') { renderLeft(false); if (isYt(S.pl)) { renderHead(); renderRows(false); } }
+  }
+  async function loadYtVideos(id, force) {
+    const v = S.ytv[id];
+    if (v && (v.loading || (!force && v.items && Date.now() - v.at < 600000))) return;
+    S.ytv[id] = Object.assign({ items: [] }, v, { loading: true, err: '' });
+    const live = () => S.open && S.tab === 'pl' && S.pl === id;
+    if (live()) { renderHead(); renderRows(false); }
+    const r = await U.yt('videos', id.slice(3));
+    S.ytv[id] = r.error ? { loading: false, err: r.error, items: (v && v.items) || [], at: 0 } : { loading: false, items: r.data || [], at: Date.now(), err: '' };
+    if (live()) { renderHead(); renderRows(false); }
+  }
+
   function select(id) {
     if (S.tab === 'pl') S.pl = id; else S.ch = id;
     S.editing = false; S.delArm = null; S.limit = 150;
@@ -279,13 +328,14 @@
     placeMark(true);
     renderRight(true);
     if (S.tab === 'ch') loadFeed(id);
+    if (isYt(id)) loadYtVideos(id);
   }
 
   function playFrom(idx) {
     const list = S.view.filter((v) => v);
     if (!list[idx]) return;
     const ctx = { type: S.tab, id: selected() };
-    St.setRecent(ctx.type, ctx.id);
+    if (!isYt(ctx.id)) St.setRecent(ctx.type, ctx.id);
     U.playQueue(list.map((v) => v.id), idx, ctx);
   }
 
@@ -329,11 +379,13 @@
         if (S.tab === 'pl' && !current()) S.pl = (St.plList(d)[0] || {}).id || null;
         if (S.tab === 'ch') { if (!current()) S.ch = (St.chList(d)[0] || {}).id || null; loadFeed(S.ch); }
         S.sort = { k: 'shuf', d: -1 };
+        if (S.tab === 'pl') loadYt();
         renderAll(true);
         el.bd.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 260, easing: U.EASE });
         break;
       }
       case 'sel': select(b.dataset.id); break;
+      case 'yt-reload': loadYt(true); if (isYt(S.pl)) loadYtVideos(S.pl, true); break;
       case 'sort': {
         const k = b.dataset.k;
         if (k === 'shuf') { delete S.shuf[ctxKey()]; S.sort = { k, d: -1 }; }
@@ -413,6 +465,7 @@
     requestAnimationFrame(() => el.scrim.classList.add('in'));
     el.panel.hidden = false;
     renderAll(false);
+    if (S.tab === 'pl') loadYt();
     U.morphIn(el.panel, from, 520);
     el.panel.focus({ preventScroll: true });
     if (U.onPanel) U.onPanel(true);
