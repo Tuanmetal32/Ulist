@@ -5,8 +5,8 @@ import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.1.2'
-NOTES = 'Red Ulist wordmark icon; one-command releases'
+VERSION = '1.1.3'
+NOTES = 'Drive sign-in rewritten like Floccus: authorization code + PKCE with refresh token and silent renewal; account shown in Settings'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',
