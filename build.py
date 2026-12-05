@@ -5,8 +5,8 @@ import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 DIST = os.path.join(ROOT, 'dist')
-VERSION = '1.1.6'
-NOTES = 'Playlists page is now the home: masonry wall of random videos from all playlists; YouTube account playlists refreshed and cached in the background so Ulist opens instantly'
+VERSION = '1.1.7'
+NOTES = 'Larger window with the playlist list on the left and a masonry wall of videos on the right, for playlists and channels'
 
 CONTENT_JS = ['api.js', 'store.js', 'styles.js', 'lyricview.js', 'core.js', 'panel.js', 'ytsync.js', 'popover.js', 'lyricui.js', 'main.js']
 HOSTS = ['https://www.youtube.com/*', 'https://lrclib.net/*', 'https://music.163.com/*',

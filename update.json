@@ -1,5 +1,5 @@
 {
-  "version": "1.1.6",
-  "zip": "releases/ulist-chrome-1.1.6.zip",
-  "notes": "Playlists page is now the home: masonry wall of random videos from all playlists; YouTube account playlists refreshed and cached in the background so Ulist opens instantly"
+  "version": "1.1.7",
+  "zip": "releases/ulist-chrome-1.1.7.zip",
+  "notes": "Larger window with the playlist list on the left and a masonry wall of videos on the right, for playlists and channels"
 }
