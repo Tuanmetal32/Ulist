@@ -48,9 +48,34 @@ globalThis.ULIST_CSS = `
 .hd .ib{margin-left:auto}
 
 .bd{flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr)}
-.bd[data-tab=set]{grid-template-columns:minmax(0,1fr)}
-.bd[data-tab=set] .left,.bd[data-tab=set] .right{display:none}
+.bd[data-tab=set],.bd[data-tab=home]{grid-template-columns:minmax(0,1fr)}
+.bd[data-tab=set] .left,.bd[data-tab=set] .right,.bd[data-tab=home] .left,.bd[data-tab=home] .right{display:none}
 .bd:not([data-tab=set]) .set{display:none}
+.bd:not([data-tab=home]) .home{display:none}
+.home{overflow:auto;padding:22px 26px 34px;scrollbar-width:thin;min-height:0}
+.hh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.hh h2{margin:0;font:800 28px/1.05 Roboto,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
+.hh .m{color:var(--mute);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:30px;padding:0 14px;border:1px solid var(--line);color:var(--mute);font-weight:500;white-space:nowrap;transition:background .25s var(--ease),color .25s,border-color .25s,transform .12s}
+.chip:hover{color:var(--ink);border-color:var(--mute)}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));grid-auto-flow:dense;gap:22px 16px}
+.gc{position:relative;min-width:0}
+.gc .th{width:100%}
+.gc.big{grid-column:span 2;grid-row:span 2}
+.gc .gm{padding:9px 2px 0}
+.gc .vt{font-size:14px}
+.gc.big .vt{font-size:20px;font-weight:700;letter-spacing:-.015em;-webkit-line-clamp:3}
+.gc.big .vc{font-size:13.5px}
+.gc .stars.sm{margin:4px 0 0 -4px}
+.gc .stars.sm button{width:22px;height:22px}
+.gc .stars.sm button{opacity:0;transition:opacity .2s,color .2s,transform .2s var(--ease)}
+.gc:hover .stars.sm button,.gc .stars.sm button.on{opacity:1}
+.gc .th{transition:transform .45s var(--ease)}
+.gc:hover .th{transform:translateY(-3px)}
 
 .left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg2)}
 .add{display:flex;flex:none;padding:12px;gap:0;border-bottom:1px solid var(--line)}

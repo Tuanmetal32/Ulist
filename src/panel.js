@@ -3,6 +3,7 @@
   const U = g.U, St = g.UStore, esc = U.esc, t = (k) => U.t(k);
   const S = (U.S = {
     open: false, tab: 'pl', pl: null, ch: null, sort: { k: 'shuf', d: -1 }, shuf: {}, feed: {},
+    home: { filter: 'all', limit: 48 },
     yt: { st: 'idle', list: [], at: 0, err: '' }, ytv: {},
     limit: 150, editing: false, delArm: null, addErr: '', busy: false, sync: null, msg: '', view: [],
   });
@@ -70,13 +71,14 @@
             <div class="ll"><i class="mark"></i><div class="items"></div></div>
           </aside>
           <main class="right"></main>
+          <div class="home"></div>
           <div class="set"></div>
         </div>
       </section>`);
     const q = (s) => U.rootEl.querySelector(s);
     el.scrim = q('.scrim'); el.panel = q('.panel'); el.tabs = q('.tabs'); el.bd = q('.bd');
     el.left = q('.left'); el.form = q('.add'); el.input = q('.add input'); el.err = q('.er');
-    el.ll = q('.ll'); el.mark = q('.mark'); el.items = q('.items'); el.right = q('.right'); el.set = q('.set');
+    el.ll = q('.ll'); el.mark = q('.mark'); el.items = q('.items'); el.right = q('.right'); el.set = q('.set'); el.home = q('.home');
     el.scrim.addEventListener('click', () => U.closePanel());
     el.panel.addEventListener('click', onClick);
     el.panel.addEventListener('submit', onSubmit);
@@ -84,7 +86,7 @@
     el.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (S.editing) { S.editing = false; renderHead(); } else U.closePanel(); } });
     St.on((w) => {
       if (!S.open) return;
-      if (w === 'data') { renderLeft(false); if (S.tab !== 'set') { renderHead(); renderRows(true); } }
+      if (w === 'data') { if (S.tab === 'home') renderHome(true); else { renderLeft(false); if (S.tab !== 'set') { renderHead(); renderRows(true); } } }
       else if (w === 'settings') renderAll(false);
       else if (w === 'sync') loadSync();
     });
@@ -92,7 +94,7 @@
 
   /* ================= render ================= */
   function renderTabs(anim) {
-    const tabs = [['pl', 'tab_pl'], ['ch', 'tab_ch'], ['set', 'tab_set']];
+    const tabs = [['home', 'tab_home'], ['pl', 'tab_pl'], ['ch', 'tab_ch'], ['set', 'tab_set']];
     el.tabs.innerHTML = tabs.map(([k, l]) => `<button class="tab${S.tab === k ? ' on' : ''}" data-act="tab" data-tab="${k}">${t(l)}</button>`).join('') + '<i class="ind"></i>';
     U.slide(el.tabs.querySelector('.ind'), el.tabs, '.tab.on', anim);
   }
@@ -100,7 +102,7 @@
   function selected() { return S.tab === 'pl' ? S.pl : S.ch; }
 
   function renderLeft(anim) {
-    if (S.tab === 'set') return;
+    if (S.tab === 'set' || S.tab === 'home') return;
     const d = St.data, isPl = S.tab === 'pl';
     el.input.placeholder = isPl ? t('new_pl') : t('ch_ph');
     const list = isPl ? St.plList(d) : St.chList(d);
@@ -222,6 +224,55 @@
     if (keep) el.rl.scrollTop = top;
   }
 
+  /* ---------- home: random videos from every playlist, as a gallery ---------- */
+  const homeKey = () => 'home:' + S.home.filter;
+  function homeVideos() {
+    const d = St.data, map = new Map();
+    const f = S.home.filter;
+    const lists = f === 'all' ? St.plList(d) : (d.playlists[f] && !d.playlists[f].deleted ? [d.playlists[f]] : []);
+    lists.forEach((p) => St.plItems(d, p.id).forEach((v) => { if (!map.has(v.id)) map.set(v.id, v); }));
+    if (f === 'all') { /* YouTube account playlists whose videos were already opened */
+      Object.keys(S.ytv).forEach((k) => ((S.ytv[k] && S.ytv[k].items) || []).forEach((v) => { if (!map.has(v.id)) map.set(v.id, Object.assign({}, v, { stars: (d.videos[v.id] || {}).stars || 0 })); }));
+    }
+    const list = [...map.values()];
+    const key = homeKey();
+    let o = S.shuf[key] || [];
+    const ids = new Set(list.map((v) => v.id));
+    o = o.filter((i) => ids.has(i));
+    const have = new Set(o);
+    o = S.shuf[key] = o.concat(shuffle(list.filter((v) => !have.has(v.id)).map((v) => v.id)));
+    const m = new Map(list.map((v) => [v.id, v]));
+    return o.map((i) => m.get(i));
+  }
+  function cardHtml(v, i) {
+    const stars = [1, 2, 3].map((n) => `<button class="${(v.stars || 0) >= n ? 'on' : ''}" data-act="star" data-n="${n}" aria-label="${n}">${U.ic('star', 15)}</button>`).join('');
+    const meta2 = [esc(v.channel || ''), U.fmtViews(v.views)].filter(Boolean).join(' · ');
+    return `<div class="gc${i === 0 ? ' big' : ''}" data-k="${esc(v.id)}" data-id="${esc(v.id)}">
+      <button class="th" data-act="play" aria-label="${esc(v.title || '')}"><img loading="lazy" src="${U.thumb(v.id)}" alt=""><span class="pl">${U.ic('play', i === 0 ? 40 : 28)}</span>${v.duration ? `<span class="du">${U.fmtDur(v.duration)}</span>` : ''}</button>
+      <div class="gm"><div class="vt" data-act="play">${esc(v.title || v.id)}</div><div class="vc">${meta2}</div><div class="stars sm">${stars}</div></div></div>`;
+  }
+  function renderHome(keep, anim) {
+    if (!el.home) return;
+    const d = St.data, lists = St.plList(d);
+    if (S.home.filter !== 'all' && !(d.playlists[S.home.filter] && !d.playlists[S.home.filter].deleted)) S.home.filter = 'all';
+    const all = homeVideos();
+    S.view = all;
+    const chips = [['all', t('home_all')]].concat(lists.map((p) => [p.id, p.name])).map(([id, n]) => `<button class="chip${S.home.filter === id ? ' on' : ''}" data-act="home-filter" data-f="${esc(id)}">${esc(n)}</button>`).join('');
+    const cards = all.slice(0, S.home.limit).map(cardHtml).join('');
+    const more = all.length > S.home.limit ? `<div class="more" data-k="more"><button class="btn" data-act="home-more">${t('more')} (${all.length - S.home.limit})</button></div>` : '';
+    const top = el.home.scrollTop;
+    const body = all.length ? `<div class="grid">${cards}</div>${more}` : `<div class="note">${t('home_empty')}</div>`;
+    const html = `<div class="hh"><h2>${t('home_title')}</h2><span class="m">${all.length} ${t('videos')}</span><span class="sp"></span>
+        <button class="btn pri" data-act="playall">${U.ic('play', 14)}${t('play')}</button>
+        <button class="btn" data-act="home-shuffle">${U.ic('shuffle', 15)}${t('reshuffle')}</button></div>
+      <div class="chips">${chips}</div>${body}`;
+    el.home.innerHTML = html;
+    if (anim && all.length && !U.reduce()) {
+      [...el.home.querySelector('.grid').children].slice(0, 24).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 20, easing: U.EASE, fill: 'backwards' }));
+    }
+    if (keep) el.home.scrollTop = top;
+  }
+
   /* ---------- settings ---------- */
   async function loadUpd() { const r = await U.send({ u: 'update', op: 'status' }); if (r && !r.error) { S.upd = r; if (S.open && S.tab === 'set') renderSet(); } }
   async function loadSync() {
@@ -273,6 +324,7 @@
   function renderAll(anim) {
     renderTabs(anim);
     el.bd.dataset.tab = S.tab;
+    if (S.tab === 'home') { renderHome(false); return; }
     if (S.tab === 'set') { renderSet(); loadSync(); loadUpd(); return; }
     renderLeft(anim);
     renderRight(false);
@@ -334,8 +386,8 @@
   function playFrom(idx) {
     const list = S.view.filter((v) => v);
     if (!list[idx]) return;
-    const ctx = { type: S.tab, id: selected() };
-    if (!isYt(ctx.id)) St.setRecent(ctx.type, ctx.id);
+    const ctx = S.tab === 'home' ? { type: 'home', id: S.home.filter } : { type: S.tab, id: selected() };
+    if (ctx.type !== 'home' && !isYt(ctx.id)) St.setRecent(ctx.type, ctx.id);
     U.playQueue(list.map((v) => v.id), idx, ctx);
   }
 
@@ -367,7 +419,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || !el.panel.contains(b)) return;
     const act = b.dataset.act;
-    const row = b.closest('.vr');
+    const row = b.closest('.vr, .gc');
     const id = row && row.dataset.id;
     const v = id && S.view.find((x) => x && x.id === id);
     switch (act) {
@@ -385,6 +437,9 @@
         break;
       }
       case 'sel': select(b.dataset.id); break;
+      case 'home-filter': S.home.filter = b.dataset.f; S.home.limit = 48; delete S.shuf[homeKey()]; renderHome(false, true); break;
+      case 'home-shuffle': delete S.shuf[homeKey()]; S.home.limit = 48; renderHome(false, true); break;
+      case 'home-more': S.home.limit += 48; renderHome(true); break;
       case 'yt-reload': loadYt(true); if (isYt(S.pl)) loadYtVideos(S.pl, true); break;
       case 'sort': {
         const k = b.dataset.k;
@@ -461,6 +516,7 @@
     build();
     S.open = true; S.sort = { k: 'shuf', d: -1 }; S.limit = 150; S.editing = false; S.delArm = null; S.msg = '';
     pickDefault();
+    S.tab = 'home'; S.home.limit = 48; delete S.shuf[homeKey()];
     el.scrim.hidden = false;
     requestAnimationFrame(() => el.scrim.classList.add('in'));
     el.panel.hidden = false;

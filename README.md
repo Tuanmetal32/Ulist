@@ -4,6 +4,7 @@ A Chrome extension for YouTube (Manifest V3). The logo is the word **Ulist** in 
 
 - The **Ulist** button sits to the right of the YouTube logo and opens a management window floating over the page.
 - **Playlists**: the list on the left, the most recently played playlist on the right. Videos are shuffled by default; sort by date (old/new), YouTube view count, or your own 3-level star rating.
+- **Home** opens by default: a gallery of random videos from all your playlists (filter by playlist, reshuffle, play the whole mix).
 - Your **YouTube account's own playlists** (including Liked videos and Watch later) are listed under the Ulist ones. They are read-only: play, shuffle, sort, star them or add their videos to a Ulist playlist. Ulist reads them from the YouTube page with your existing YouTube sign-in; nothing leaves your browser.
 - **Channels**: add by URL, `@handle` or channel ID; a channel's latest videos are shown like a playlist.
 - Opening a video hides the window and plays normally; the selected list keeps playing in order.
