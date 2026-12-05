@@ -41,7 +41,9 @@ Ulist checks this repository every 6 hours (`update.json` on `main`). When a new
 
 Chrome cannot auto-update an extension installed with Load unpacked, so the update page does it in one click: pick the extension folder once, then **Update now** downloads the zip from `releases/`, writes the files over that folder and reloads the extension. Keep the extension in a folder of its own (not directly in Downloads or Home).
 
-To publish a new version: bump `VERSION` in `build.py`, run `python3 build.py` (it writes `releases/ulist-chrome-<version>.zip` and `update.json`), commit and push. If the extension is later published on the Chrome Web Store, Chrome updates it by itself and this mechanism is not needed.
+To publish a new version: bump `VERSION` in `build.py`, run `python3 build.py` (it writes `releases/ulist-chrome-<version>.zip` and `update.json`), commit and push. The **Releases** tab on GitHub is separate from the `releases/` folder. To list a version there, create a release from the tag `v<version>` and attach `releases/ulist-chrome-<version>.zip`. To do it automatically on every tag, copy [docs/release-workflow.yml](docs/release-workflow.yml) to `.github/workflows/release.yml` (pushing a workflow file needs a token with the `workflow` scope, or add the file on github.com).
+
+If the extension is later published on the Chrome Web Store, Chrome updates it by itself and this mechanism is not needed.
 
 ## Known limits
 
